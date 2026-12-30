@@ -6,9 +6,10 @@
   'use strict';
   const STEP_MS = 1000; // how long the sender shows each setting
   const AWAY_MS = 8000; // unseen for this long: the camera looked away
-  const STANDARD = { cols: 240, fps: 10 }; // what the sender starts with
+  const STANDARD = { cols: 400, fps: 10 }; // what the sender starts with. Works well on an iPhone 16 and 17
+  const EASY = { cols: 240, fps: 10 }; // for cameras that can't read the rest
   const COLS = [280, 320, 360, 400, 440, 480], FPS = [10, 15, 20, 30];
-  const ALL = [STANDARD, ...FPS.flatMap(fps => COLS.map(cols => ({ cols, fps })))];
+  const ALL = [EASY, ...FPS.flatMap(fps => COLS.map(cols => ({ cols, fps })))];
   const COUNT = ALL.length; // at most 26, one per letter
   // Stepping by 7 mixes hard and easy settings, so that a run of unreadable ones
   // is never mistaken for the camera looking away.

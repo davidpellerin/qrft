@@ -26,21 +26,23 @@ The site is served from the `gh-pages` branch, which holds only the built pages.
 
 ## Getting the most speed
 
-Each time you open the sender, it has to test the connection before it can send.
-Press **Optimize & Send File**, hold the phone sideways and fill its view with the
-grid. The sender tries 25 settings, about a second each. After one round the phone
-shows the letter of the fastest: press it on the sender, then choose your file.
-Test again if you change phones, distance or lighting. Pressing `O` does the same
-while a file is sending, without losing progress.
+Open the sender and choose your file. It starts with a grid of 400 columns, shown 10
+times a second, which works well on an iPhone 16 and 17.
+
+If your phone has trouble with that, or to look for something faster, press **Find
+the best speed**, hold the phone sideways and fill its view with the grid. The sender
+tries 25 settings, about a second each. After one round the phone shows the letter of
+the fastest: press it on the sender, then choose your file. Pressing `O` does the
+same while a file is sending. The result lasts until you close or reload the page.
 
 The sender can't tell when the phone has the whole file, so press **Done** when it
-does. You can then send another file without testing again.
+does. You can then send another file at the same speed.
 
 Press `?` while sending for the other controls and details. The keys work whether
 or not it is open. To adjust the setting yourself: if the receiver reads few bands,
 press `[` for a coarser grid or `-` to slow down. If it reads them all, try `]` and
-`+`. Press `R` to go back to the tested settings. None of these lose
-the progress made so far.
+`+`. Press `R` to go back to the standard settings, or the last tested ones. None of
+these lose the progress made so far.
 
 Files can be up to 256 MB. The receiver checks the SHA-256 itself, and both pages
 show it.

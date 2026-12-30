@@ -90,7 +90,8 @@ function testPages() {
 
 // Simulates a receiver watching the sender try each setting.
 function testTuning() {
-  const { SETTINGS, STEP_MS, Tuner } = qrftTune;
+  const { STANDARD, SETTINGS, STEP_MS, Tuner } = qrftTune;
+  assert(SETTINGS.some(s => s.cols === STANDARD.cols && s.fps === STANDARD.fps), 'the standard setting is never tested');
   assert.equal(new Set(SETTINGS.map(s => `${s.cols} ${s.fps}`)).size, SETTINGS.length);
   assert(SETTINGS.every(s => /^[A-Z]$/.test(s.letter)));
   // Packets read per visit: 320 columns at 15 fps is best, over 360 is unreadable.
