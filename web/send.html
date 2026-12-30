@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>qrft sender</title>
+<link rel="icon" href="data:,">
+<style>
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; background: #fff; color: #111; overflow: hidden; }
+  body { height: 100dvh; font: 16px/1.5 system-ui, sans-serif; }
+  button { font: inherit; color: inherit; background: #fff; border: 1px solid #bbb; border-radius: 6px; padding: .2rem .6rem; cursor: pointer; }
+  button:hover { border-color: #111; }
+  :focus-visible { outline: 2px solid #1a5fd0; outline-offset: 2px; }
+
+  #picker { height: 100%; box-sizing: border-box; padding: 1.5rem; display: grid; place-content: center; justify-items: center; gap: 1rem; text-align: center; }
+  #picker.over { background: #e8f0fe; }
+  #picker h1 { font: 600 1.25rem ui-monospace, monospace; margin: 0; }
+  #picker p { margin: 0; max-width: 26rem; }
+  #choose { font-weight: 600; padding: .7rem 1.6rem; color: #fff; background: #111; border-color: #111; }
+  .receiver { display: grid; justify-items: center; gap: .4rem; font-size: .9rem; text-align: center; }
+  .receiver svg { width: 9rem; height: 9rem; }
+  .receiver a { color: inherit; overflow-wrap: anywhere; }
+  dialog { border: 0; padding: 1.5rem; }
+  dialog .receiver svg { width: min(16rem, 60vmin); height: min(16rem, 60vmin); }
+  dialog::backdrop { background: #fff; } /* hides the grid, so cameras see one code */
+  dialog form { margin-top: 1rem; text-align: center; }
+  #message.bad { color: #b3261e; }
+
+  #sender { height: 100%; display: flex; flex-direction: column; }
+  main { flex: 1; min-height: 0; display: grid; place-items: center; }
+  canvas { display: block; image-rendering: pixelated; }
+  footer { font: 13px/1.4 ui-monospace, monospace; padding: 0 12px calc(env(safe-area-inset-bottom) + 6px); display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; }
+  footer button { padding: 0 .5rem; }
+  #hash { overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<section id="picker">
+  <h1>qrft sender</h1>
+  <p>Choose a file or drop one here. It becomes an animated grid for another device's camera, and is never uploaded.</p>
+  <button id="choose">Choose file</button>
+  <input id="file" type="file" hidden>
+  <p id="message" role="status"></p>
+  <div class="receiver">{{RECEIVER_QR}}<span>On the receiving device, scan this or open<br><a href="{{RECEIVER_URL}}">{{RECEIVER_URL}}</a></span></div>
+</section>
+<section id="sender" hidden>
+  <main id="main"><canvas id="canvas"></canvas></main>
+  <footer>
+    <span id="status"></span>
+    <span>density <button data-key="[" title="Coarser grid ([)" aria-label="Coarser grid">−</button> <button data-key="]" title="Denser grid (])" aria-label="Denser grid">+</button></span>
+    <span>speed <button data-key="-" title="Slower (-)" aria-label="Slower">−</button> <button data-key="+" title="Faster (+)" aria-label="Faster">+</button></span>
+    <button data-key=" " title="Space">Pause</button>
+    <button data-key="f" id="full" title="F">Full screen</button>
+    <button id="another">Other file</button>
+    <button id="link">Receiver link</button>
+    <span id="hash"></span>
+  </footer>
+</section>
+<dialog id="receiver">
+  <div class="receiver">{{RECEIVER_QR}}<span>On the receiving device, scan this or open<br><a href="{{RECEIVER_URL}}">{{RECEIVER_URL}}</a></span></div>
+  <form method="dialog"><button>Back to sending</button></form>
+</dialog>
+<script>/*{{PROTOCOL}}*/</script>
+<script>/*{{GRID}}*/</script>
+<script>
+'use strict';
+const MIN_COLS = 80, MAX_COLS = 480, MAX_FPS = 30;
+const $ = id => document.getElementById(id);
+const canvas = $('canvas'), statusLine = $('status');
+const ctx = canvas.getContext('2d', { alpha: false });
+const BORDER = 3; // white cells around the grid
+let cols = 240, fps = 10;
+let file = null; // { name, encoder } being sent
+let view = null, viewKey = '', seq = 0, paused = false, next = null, wakeLock = null;
+
+// Sizes the grid to the window, using a whole number of device pixels per cell.
+function fit() {
+  const box = $('main'), dpr = devicePixelRatio;
+  const w = Math.floor(box.clientWidth * dpr), h = Math.floor(box.clientHeight * dpr);
+  const cell = Math.max(1, Math.floor(w / (cols + 2 * BORDER)));
+  const rows = Math.floor(h / cell) - 2 * BORDER;
+  const key = [cols, rows, cell, dpr].join();
+  if (key === viewKey) return;
+  const lay = rows >= 50 && w >= cell * (cols + 2 * BORDER) ? qrftGrid.layout(cols, rows) : null;
+  if (!lay || lay.packets < 1) {
+    view = null;
+    viewKey = key;
+    return;
+  }
+  view = { lay, cell, dpr };
+  viewKey = key;
+}
+
+function prepare() {
+  fit();
+  if (!view) return null;
+  const { lay, cell, dpr } = view, { encoder } = file;
+  const packets = Array.from({ length: lay.packets }, () => encoder.packet(encoder.packetID(seq++)));
+  return { cells: qrftGrid.encode(lay, packets), lay, cell, dpr };
+}
+
+function draw({ cells, lay, cell, dpr }) {
+  const w = (lay.cols + 2 * BORDER) * cell, h = (lay.rows + 2 * BORDER) * cell;
+  if (canvas.width !== w || canvas.height !== h) {
+    canvas.width = w;
+    canvas.height = h;
+  }
+  canvas.style.width = `${w / dpr}px`;
+  canvas.style.height = `${h / dpr}px`;
+  const image = ctx.createImageData(w, h);
+  const px = new Uint32Array(image.data.buffer).fill(0xffffffff);
+  for (let y = 0; y < lay.rows; y++) {
+    const start = (y + BORDER) * cell * w;
+    for (let x = 0; x < lay.cols; x++) {
+      const c = cells[y * lay.cols + x];
+      const colour = (0xff000000 | (c & 1 && 0xff) | (c & 2 && 0xff00) | (c & 4 && 0xff0000)) >>> 0;
+      const at = start + (x + BORDER) * cell;
+      px.fill(colour, at, at + cell);
+    }
+    for (let r = 1; r < cell; r++) px.copyWithin(start + r * w, start, start + w);
+  }
+  ctx.putImageData(image, 0, 0);
+}
+
+function size(n) {
+  return n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1048576).toFixed(1)} MB`;
+}
+
+function report() {
+  if (!view) {
+    statusLine.textContent = 'Window too small for this grid. Enlarge it or press [ for a coarser grid.';
+    return;
+  }
+  const { lay } = view;
+  const rate = lay.packets * (qrftGrid.PACKET - 17) * fps;
+  statusLine.textContent = `${file.name} · ${size(file.encoder.length)} · ${lay.cols}×${lay.rows} · ` +
+    (paused ? 'PAUSED' : `${fps} fps · ${size(rate)}/s · ~${Math.ceil(file.encoder.length / rate)}s per pass`);
+}
+
+async function run(mine) {
+  let due = performance.now();
+  while (file === mine) {
+    if (!paused || !next) next = prepare();
+    while (performance.now() < due - 4) await new Promise(requestAnimationFrame);
+    if (file !== mine) return;
+    due = Math.max(due + 1000 / fps, performance.now());
+    if (next) draw(next);
+    report();
+    if (!next || paused) await new Promise(r => setTimeout(r, 100));
+  }
+}
+
+function message(text, bad = false) {
+  $('message').textContent = text;
+  $('message').className = bad ? 'bad' : '';
+}
+
+let opening = 0;
+async function open(chosen) {
+  const { name } = chosen, mine = ++opening;
+  message(`Preparing ${name}…`);
+  try {
+    if (chosen.size > qrft.MAX_FILE) throw new Error('files can be at most 256 MB');
+    const encoder = await qrft.Encoder.create(name, new Uint8Array(await chosen.arrayBuffer()));
+    if (mine !== opening) return; // another file was chosen meanwhile
+    file = { name, encoder };
+  } catch (err) {
+    if (mine === opening) message(`Could not open ${name}: ${err.message}`, true);
+    return;
+  }
+  message('');
+  seq = 0;
+  paused = false;
+  next = null;
+  viewKey = '';
+  $('hash').textContent = `SHA-256 ${file.encoder.sha256}`;
+  $('picker').hidden = true;
+  $('sender').hidden = false;
+  keepAwake();
+  run(file).catch(err => { close(); message(`Stopped: ${err.message}`, true); });
+}
+
+function close() {
+  file = next = null;
+  $('sender').hidden = true;
+  $('picker').hidden = false;
+  if (wakeLock) wakeLock.release();
+  wakeLock = null;
+}
+
+// Stops the screen from sleeping. Not essential, so failures are fine.
+async function keepAwake() {
+  try {
+    wakeLock = await navigator.wakeLock.request('screen');
+  } catch {}
+}
+document.addEventListener('visibilitychange', () => {
+  if (file && document.visibilityState === 'visible') keepAwake();
+});
+
+function press(key) {
+  if (!file) return false;
+  if (key === ' ') paused = !paused;
+  else if (key === '+' || key === '=') fps = Math.min(fps + 1, MAX_FPS);
+  else if (key === '-' || key === '_') fps = Math.max(fps - 1, 1);
+  else if (key === ']') cols = Math.min(cols + 20, MAX_COLS);
+  else if (key === '[') cols = Math.max(cols - 20, MIN_COLS);
+  else if (key === 'f') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  else return false;
+  if (key === '[' || key === ']') next = null;
+  report();
+  return true;
+}
+
+addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey || $('receiver').open) return;
+  if (press(e.key)) e.preventDefault();
+});
+for (const button of document.querySelectorAll('[data-key]')) {
+  button.onclick = () => {
+    press(button.dataset.key);
+    button.blur(); // so the space bar pauses instead of pressing it again
+  };
+}
+$('full').hidden = !document.fullscreenEnabled; // iPhones don't have it
+$('another').onclick = close;
+$('link').onclick = () => $('receiver').showModal();
+$('choose').onclick = () => $('file').click();
+$('file').onchange = e => {
+  const [chosen] = e.target.files;
+  e.target.value = ''; // so choosing the same file again still counts
+  if (chosen) open(chosen);
+};
+addEventListener('dragover', e => {
+  e.preventDefault();
+  $('picker').classList.add('over');
+});
+addEventListener('dragleave', () => $('picker').classList.remove('over'));
+addEventListener('drop', e => {
+  e.preventDefault();
+  $('picker').classList.remove('over');
+  const { files } = e.dataTransfer;
+  if (files.length > 1) {
+    if (!file) message('One file at a time. Zip them together first.', true);
+  } else if (files.length) {
+    close();
+    open(files[0]);
+  }
+});
+</script>
+</body>
+</html>
