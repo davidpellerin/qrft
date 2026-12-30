@@ -17,7 +17,7 @@ function fill(template, values) {
 }
 
 function buildPages() {
-  const shared = { PROTOCOL: read('protocol.js'), GRID: read('grid.js') };
+  const shared = { PROTOCOL: read('protocol.js'), GRID: read('grid.js'), TUNE: read('tune.js') };
   const receiver = fill('index.html', {
     ...shared,
     ZXING: read('vendor/zxing-reader.js'),

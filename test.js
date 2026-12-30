@@ -5,6 +5,7 @@ const vm = require('vm');
 const { RECEIVER_URL, buildPages } = require('./build.js');
 require('./web/protocol.js');
 require('./web/grid.js');
+require('./web/tune.js');
 const { PACKET, layout, encode, decode, qrCode, rsEncode, rsDecode } = qrftGrid;
 
 let seed = 1; // reproducible randomness
@@ -66,7 +67,7 @@ async function testCodes() {
     const [found] = await ZXingWASM.readBarcodes({ width: size, height: size, data }, { formats: ['QRCode'] });
     return found?.text;
   }
-  for (const text of ['QRFT1 0 80 50', 'QRFT1 3 240 135', 'QRFT1 2 480 1000']) {
+  for (const text of ['QRFT1 0 80 50', 'QRFT1 3 240 135', 'QRFT1 2 480 1000', 'QRFT1 3 480 1000 X']) {
     const code = qrCode(text);
     assert.equal(await scan((x, y) => code[y * 21 + x], 21), text);
   }
@@ -85,6 +86,56 @@ function testPages() {
     assert(scripts.length >= 3, `${name} is missing scripts`);
     for (const [, code] of scripts) new vm.Script(code, { filename: name });
   }
+}
+
+// Simulates a receiver watching the sender try each setting.
+function testTuning() {
+  const { SETTINGS, STEP_MS, Tuner } = qrftTune;
+  assert.equal(new Set(SETTINGS.map(s => `${s.cols} ${s.fps}`)).size, 24);
+  // Packets read per visit: 320 columns at 15 fps is best, over 360 is unreadable.
+  const yields = s => s.cols > 360 ? 0 : s.cols === 320 && s.fps === 15 ? 200 : 100;
+  function watch(tuner, from, steps, at) {
+    let id = from * 1000;
+    for (let i = from; i < from + steps; i++, at += STEP_MS) {
+      const s = SETTINGS[i % SETTINGS.length], n = yields(s);
+      if (!n) continue;
+      const ids = Array.from({ length: n }, () => id++);
+      tuner.add(s.letter, ids, at + 100);
+      tuner.add(s.letter, ids, at + 900); // repeats must not count
+    }
+    return at;
+  }
+  const tuner = new Tuner();
+  watch(tuner, 5, 20, 0);
+  assert.equal(tuner.best(), null, 'too early to say');
+  watch(tuner, 25, 8, 20 * STEP_MS);
+  const best = tuner.best();
+  assert.deepEqual([best.cols, best.fps, best.rate], [320, 15, 200]);
+  assert.deepEqual(tuner.results().map(s => s.rate).slice(0, 2), [200, 100]);
+  // A near-tie goes to the coarser grid.
+  const at = SETTINGS.findIndex(s => s.cols === 200 && s.fps === 10), { visits: n } = tuner.scores[at];
+  tuner.scores[at].packets = 192 * n;
+  assert.equal(tuner.best().letter, SETTINGS[at].letter);
+  tuner.scores[at].packets = 100 * n;
+  // Looking away must not count against the settings missed.
+  const visits = () => tuner.scores.reduce((sum, s) => sum + s.visits, 0);
+  const had = visits();
+  watch(tuner, 40, 1, 60 * STEP_MS);
+  assert(visits() - had <= 2);
+  // A late frame belongs to the setting it shows.
+  const late = new Tuner();
+  late.add('A', [1], 0);
+  late.add('B', [2], 1000);
+  late.add('C', [3], 2000);
+  late.add('B', [4], 1900);
+  late.add('D', [5], 3000);
+  assert.deepEqual(late.scores[1], { visits: 1, packets: 2 });
+}
+
+function testPractice() {
+  const practice = new qrft.Practice(), raw = practice.packet(practice.packetID(7));
+  const { length, id } = qrft.parsePacket(raw);
+  assert.deepEqual([raw.length, length, id], [PACKET, 0, 7]);
 }
 
 // Sends files under lossy conditions. start is the first packet seen, as a
@@ -118,6 +169,8 @@ async function testTransfer({ label, data, start = 0, loss = 0, corrupt = 0, rou
   assert.equal(qrft.PACKET, PACKET);
   testReedSolomon();
   testGrid();
+  testTuning();
+  testPractice();
   await testCodes();
   testPages();
   for (const test of [

@@ -14,6 +14,7 @@ Building needs [Node](https://nodejs.org) and nothing else. With
     just serve     # serve both pages on localhost
     just test      # run the tests
     just publish   # update the public site
+    just publish-s3   # or publish to your own S3 bucket (just teardown-s3 removes it)
 
 Without it: `node build.js` and `node test.js`. Each built page is one
 self-contained HTML file that also works offline.
@@ -25,9 +26,17 @@ The site is served from the `gh-pages` branch, which holds only the built pages.
 
 ## Getting the most speed
 
-Hold a phone sideways and fill the view with the grid. If the receiver reads few
+Before choosing a file, press **Optimize connection** on the sender, hold the phone
+sideways and fill its view with the grid. The sender tries 24 settings, about a
+second each. After one round the phone shows the letter of the fastest: press it on
+the sender. The browser remembers the setting for next time. Optimize again if you
+change phones, distance or lighting. Pressing `O` does the same while a file is
+sending, without losing progress.
+
+To adjust it yourself instead: if the receiver reads few
 bands, press `[` in the sender for a coarser grid or `-` to slow down. If it reads
-them all, try `]` and `+`. Changing either keeps the progress made so far.
+them all, try `]` and `+`. Press `R` to go back to the starting settings. None of
+these lose the progress made so far.
 
 Files can be up to 256 MB. The receiver checks the SHA-256 itself, and both pages
 show it.
@@ -36,6 +45,7 @@ show it.
 
 - `web/protocol.js`: the file format, packets and repair packets
 - `web/grid.js`: drawing and reading the colour grid, and error correction
+- `web/tune.js`: finding the fastest setting
 - `web/send.html`, `web/index.html`: the sender and receiver pages
 - `web/vendor/`: the QR code scanner, zxing-wasm
 

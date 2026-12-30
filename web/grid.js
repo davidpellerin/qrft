@@ -3,7 +3,8 @@
 //
 // A grid is cols x rows square cells:
 //   - each corner holds a version 1 QR code reading "QRFT1 <corner> <cols> <rows>",
-//     which gives the receiver the grid's size and rough position
+//     which gives the receiver the grid's size and rough position. While the
+//     sender tries out settings (see tune.js), a letter for the setting follows
 //   - markers (a black cell in a white 3x3 square) sit on a regular lattice;
 //     they correct lens distortion and give local black and white levels
 //   - the 3 cells under each marker are palette samples, cycling through all 8
@@ -225,9 +226,12 @@
   // --- Encoding ---
 
   // Returns one colour (bit 0 red, bit 1 green, bit 2 blue) per cell.
-  function encode(lay, packets) {
+  function encode(lay, packets, letter = '') {
     const { cols } = lay;
-    lay.codes ??= lay.corners.map((_, c) => qrCode(`QRFT1 ${c} ${cols} ${lay.rows}`));
+    if (lay.letter !== letter) {
+      lay.letter = letter;
+      lay.codes = lay.corners.map((_, c) => qrCode(`QRFT1 ${c} ${cols} ${lay.rows}${letter && ` ${letter}`}`));
+    }
     const cells = new Uint8Array(cols * lay.rows).fill(7);
     lay.corners.forEach(([cx, cy], c) => {
       for (let i = 0; i < CORNER * CORNER; i++) {
@@ -285,13 +289,14 @@
   // found. Needs at least three of them. Returns null if this isn't a grid.
   function locate(barcodes) {
     let cols = 0, rows = 0;
-    const found = new Map();
+    const found = new Map(), letters = new Set();
     for (const b of barcodes) {
-      const m = /^QRFT1 ([0-3]) (\d+) (\d+)$/.exec(b.text);
+      const m = /^QRFT1 ([0-3]) (\d+) (\d+)(?: ([A-Z]))?$/.exec(b.text);
       if (!m) continue;
       cols = +m[2];
       rows = +m[3];
       found.set(+m[1], b.position);
+      letters.add(m[4]);
     }
     if (found.size < 3 || cols < 60 || rows < 50 || cols > 1000 || rows > 1000) return null;
     const lay = layout(cols, rows);
@@ -307,7 +312,9 @@
     const h = homography(points);
     if (!h) return null;
     const su = 1 / cols, sv = 1 / rows, k = 1000;
-    return { lay, h: [h[0] * su * k, h[1] * sv * k, h[2] * k, h[3] * su * k, h[4] * sv * k, h[5] * k, h[6] * su, h[7] * sv] };
+    // A frame caught between two grids can show both their letters. Trust neither.
+    const letter = letters.size === 1 ? [...letters][0] : undefined;
+    return { lay, letter, h: [h[0] * su * k, h[1] * sv * k, h[2] * k, h[3] * su * k, h[4] * sv * k, h[5] * k, h[6] * su, h[7] * sv] };
   }
 
   // Returns the grid's corners in image pixels, clockwise from its top left.

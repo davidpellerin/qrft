@@ -14,6 +14,8 @@
 // pseudo-random subset of one group, both chosen by its ID. A group that missed
 // m blocks is completed by about m+2 repairs, whichever ones arrive. Grouping
 // keeps the receiver's work per packet constant however big the file is.
+// A payloadLen of 0 marks practice packets: random blocks that belong to no file,
+// sent while finding the best setting (see tune.js).
 // All integers are big-endian. grid.js turns packets into images.
 (function (root) {
   'use strict';
@@ -130,16 +132,33 @@
     }
   }
 
+  // Stands in for an Encoder when there is no file yet.
+  class Practice {
+    packetID(seq) {
+      return seq;
+    }
+
+    packet(id) {
+      const out = crypto.getRandomValues(new Uint8Array(PACKET)), view = new DataView(out.buffer);
+      out[0] = MAGIC;
+      view.setUint32(1, 0);
+      view.setUint32(5, 0);
+      view.setUint32(9, id);
+      view.setUint32(PACKET - 4, crc32(out.subarray(0, PACKET - 4)));
+      return out;
+    }
+  }
+
   // --- Receiving ---
 
-  // Returns null unless raw is an intact packet.
+  // Returns null unless raw is an intact packet. Practice packets have length 0.
   function parsePacket(raw) {
     if (raw.length <= HEADER + 4 || raw[0] !== MAGIC) return null;
     const view = new DataView(raw.buffer, raw.byteOffset, raw.length);
     const end = raw.length - 4;
     if (view.getUint32(end) !== crc32(raw.subarray(0, end))) return null;
     const session = view.getUint32(1), length = view.getUint32(5), id = view.getUint32(9);
-    if (length < 1 || length > MAX_PAYLOAD) return null;
+    if (length > MAX_PAYLOAD) return null;
     return { key: `${session}/${length}`, length, id, block: raw.slice(HEADER, end) };
   }
 
@@ -257,5 +276,5 @@
     return { name, data, sha256: hex(sum) };
   }
 
-  root.qrft = { PACKET, MAX_FILE, Encoder, parsePacket, Decoder };
+  root.qrft = { PACKET, BLOCK, MAX_FILE, Encoder, Practice, parsePacket, Decoder };
 })(globalThis);
