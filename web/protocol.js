@@ -33,14 +33,19 @@
     return (c ^ 0xffffffff) >>> 0;
   }
 
-  // Returns the bitset of the n blocks in a group that are XORed into repair
-  // packet id. The ID is scrambled (murmur3 finalizer) so consecutive packets get
-  // unrelated streams, then mulberry32 generates the bits.
-  function coefficients(id, n) {
-    let s = id ^ 0x71726674;
+  // Scrambles a number, so that consecutive ones give unrelated results (murmur3
+  // finalizer).
+  function scramble(s) {
     s = Math.imul(s ^ (s >>> 16), 0x85ebca6b);
     s = Math.imul(s ^ (s >>> 13), 0xc2b2ae35);
-    s ^= s >>> 16;
+    return s ^ (s >>> 16);
+  }
+
+  // Returns the bitset of the n blocks in a group that are XORed into repair
+  // packet id. The ID is scrambled so consecutive packets get unrelated
+  // streams, then mulberry32 generates the bits.
+  function coefficients(id, n) {
+    let s = scramble(id ^ 0x71726674);
     const out = new Uint32Array(Math.ceil(n / 32));
     let any = 0;
     for (let i = 0; i < out.length; i++) {
@@ -100,13 +105,22 @@
       }
     }
 
-    // Maps a position in the endless transmission to a packet ID. Each round
-    // sends every block, then fresh repairs worth an eighth of the file (plus a
-    // few per group) to fill in whatever was missed.
+    // Maps a position in the endless transmission to a packet ID. Every block is
+    // sent once, then only new repairs: repeated blocks would mostly be ones the
+    // receiver has. Both go round all the groups, so that joining late or looking
+    // away costs every group the same. Each turn starts from a different group.
+    // Otherwise a group could always land on the same band of the grid, and never
+    // arrive if the camera can't read that band.
     packetID(seq) {
-      const repairs = Math.floor(this.k / 8) + 8 * this.groups, round = this.k + repairs;
-      const pos = seq % round;
-      return pos < this.k ? pos : this.k + Math.floor(seq / round) * repairs + pos - this.k;
+      const { k, groups } = this, size = Math.floor(k / groups), even = size * groups;
+      const pick = n => (n + (scramble(Math.floor(n / groups)) >>> 0)) % groups;
+      if (seq < even) return Math.floor(pick(seq) * k / groups) + Math.floor(seq / groups);
+      if (seq < k) { // the last block of each group that has one more than the others
+        const end = Math.ceil((seq - even + 1) * groups / (k - even));
+        return Math.floor(end * k / groups) - 1;
+      }
+      const n = seq - k;
+      return k + n - n % groups + pick(n);
     }
 
     packet(id) {

@@ -139,16 +139,28 @@ function testPractice() {
   assert.deepEqual([raw.length, length, id], [PACKET, 0, 7]);
 }
 
+// Every block must be sent once before any repair, and no packet sent twice.
+function testOrder() {
+  for (const k of [1, 2, 2048, 2049, 4097, 15784, 20001]) {
+    const encoder = new qrft.Encoder(new Uint8Array(k * qrft.BLOCK), '');
+    const ids = Array.from({ length: 3 * k }, (_, seq) => encoder.packetID(seq));
+    assert.equal(new Set(ids).size, ids.length);
+    assert(ids.every((id, seq) => id < k === seq < k), `${k} blocks`);
+  }
+}
+
 // Sends files under lossy conditions. start is the first packet seen, as a
-// fraction of a round. corrupt is the share of packets damaged in a way error
-// correction missed. The file must arrive within the given number of rounds.
-async function testTransfer({ label, data, start = 0, loss = 0, corrupt = 0, rounds = 1 }) {
+// fraction of the file. corrupt is the share of packets damaged in a way error
+// correction missed. If bands is set, each frame holds that many packets and the
+// last one is never readable. The file must arrive within limit times the packets
+// it would take without loss, plus a few per group.
+async function testTransfer({ label, data, start = 0, loss = 0, corrupt = 0, bands = 0, limit = 1 }) {
   const name = 'dir ünï.zip';
   const encoder = await qrft.Encoder.create(name, data);
-  const round = encoder.k + Math.floor(encoder.k / 8) + 8 * encoder.groups;
-  const first = Math.floor(round * start);
+  const first = Math.floor(encoder.k * start), most = (encoder.k + 16 * encoder.groups) * limit;
   let decoder = null, used = 0;
-  for (let i = 0; i < round * rounds && !decoder?.done; i++) {
+  for (let i = 0; i < most && !decoder?.done; i++) {
+    if (bands && (first + i) % bands === bands - 1) continue;
     if (random() < loss) continue;
     const raw = encoder.packet(encoder.packetID(first + i));
     if (random() < corrupt) raw[Math.floor(random() * raw.length)] ^= 0x55;
@@ -172,17 +184,19 @@ async function testTransfer({ label, data, start = 0, loss = 0, corrupt = 0, rou
   testGrid();
   testTuning();
   testPractice();
+  testOrder();
   await testCodes();
   testPages();
   for (const test of [
     { label: 'empty', data: new Uint8Array(0) },
-    { label: 'tiny', data: bytes(2), loss: 0.5, rounds: 3 },
-    { label: 'compressible', data: new Uint8Array(600_000).map((_, i) => i % 7), loss: 0.1, rounds: 2 },
+    { label: 'tiny', data: bytes(2), loss: 0.5, limit: 3 },
+    { label: 'compressible', data: new Uint8Array(600_000).map((_, i) => i % 7), loss: 0.1, limit: 1.2 },
     { label: 'no loss', data: bytes(1_000_000) },
-    { label: '5% loss', data: bytes(8_000_000), loss: 0.05 },
-    { label: 'heavy loss', data: bytes(3_000_000), loss: 0.6, rounds: 5 },
-    { label: 'joined late', data: bytes(3_000_000), start: 0.7, loss: 0.05, rounds: 2 },
-    { label: 'corruption', data: bytes(1_000_000), loss: 0.02, corrupt: 0.05, rounds: 2 },
+    { label: '5% loss', data: bytes(8_000_000), loss: 0.05, limit: 1.1 },
+    { label: 'heavy loss', data: bytes(3_000_000), loss: 0.6, limit: 2.7 },
+    { label: 'unreadable band', data: bytes(12_800_000), bands: 8, limit: 1.2 },
+    { label: 'joined late', data: bytes(3_000_000), start: 0.7, loss: 0.05, limit: 1.1 },
+    { label: 'corruption', data: bytes(1_000_000), loss: 0.02, corrupt: 0.05, limit: 1.15 },
   ]) await testTransfer(test);
   console.log('All tests passed.');
 })().catch(err => { console.error(err); process.exit(1); });
