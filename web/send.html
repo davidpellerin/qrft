@@ -16,12 +16,12 @@
   #picker { height: 100%; box-sizing: border-box; padding: 1.5rem; display: grid; place-content: center; justify-items: center; gap: 1rem; text-align: center; }
   #picker.over { background: #e8f0fe; }
   #picker h1 { font: 600 1.25rem ui-monospace, monospace; margin: 0; }
-  #picker p { margin: 0; max-width: 26rem; }
+  #picker p { margin: 0; max-width: 26rem; text-wrap: balance; }
   .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem; }
   .actions button { padding: .7rem 1.6rem; }
   #saved h2 { margin: 0 0 .25rem; font-size: 1.5rem; color: #14783c; }
   #picker .note { font-size: .9rem; color: #555; }
-  #choose { font-weight: 600; color: #fff; background: #111; border-color: #111; }
+  #choose, #choose[hidden] + button { font-weight: 600; color: #fff; background: #111; border-color: #111; }
   .receiver { display: grid; justify-items: center; gap: .4rem; font-size: .9rem; text-align: center; }
   .receiver svg { width: 9rem; height: 9rem; }
   .receiver a { color: inherit; overflow-wrap: anywhere; }
@@ -44,10 +44,11 @@
 <body>
 <section id="picker">
   <h1>qrft sender</h1>
-  <p id="intro">Choose a file or drop one here. It becomes an animated grid for another device's camera, and is never uploaded.</p>
-  <div id="saved" role="status" hidden><h2>✓ Settings saved</h2><p id="setting"></p></div>
-  <div class="actions"><button id="choose">Choose file</button> <button id="optimize">Optimize connection</button></div>
-  <p class="note" id="advice">Optimize first, with your phone's receiver pointed at this screen. It finds the fastest setting in about 25 seconds, and this browser remembers it.</p>
+  <p>Sends a file to another device's camera as an animated QR-like code.</p>
+  <p>Runs entirely in your browser.<br>Files are never uploaded or stored.</p>
+  <div id="saved" role="status" hidden><h2>✓ Connection optimized</h2><p id="setting"></p></div>
+  <div class="actions"><button id="choose" hidden>Choose file to send</button> <button id="optimize">Optimize &amp; Send File</button></div>
+  <p class="note" id="advice">First open the receiver on your phone and point it at this screen. The test finds the fastest setting in about 25 seconds, then you can choose a file.</p>
   <input id="file" type="file" hidden>
   <p id="message" role="status"></p>
   <div class="receiver">{{RECEIVER_QR}}<span>On the receiving device, scan this or open<br><a href="{{RECEIVER_URL}}">{{RECEIVER_URL}}</a></span></div>
@@ -63,7 +64,7 @@
     <button data-key="o" title="Tries many settings while the phone finds the fastest">Optimize <kbd>O</kbd></button>
     <span>grid <button data-key="[">Coarser <kbd>[</kbd></button> <button data-key="]">Denser <kbd>]</kbd></button></span>
     <span>speed <button data-key="-">Slower <kbd>-</kbd></button> <button data-key="+">Faster <kbd>+</kbd></button></span>
-    <button data-key="r" title="Back to the starting grid and speed. Keeps the progress made so far.">Reset <kbd>R</kbd></button>
+    <button data-key="r" title="Back to the tested grid and speed. Keeps the progress made so far.">Reset <kbd>R</kbd></button>
     <button data-key=" ">Pause <kbd>Space</kbd></button>
     <button data-key="f" id="full">Full screen <kbd>F</kbd></button>
     </span>
@@ -82,28 +83,15 @@
 <script>
 'use strict';
 const MIN_COLS = 80, MAX_COLS = 480, MAX_FPS = 30;
-const { cols: START_COLS, fps: START_FPS } = qrftTune.STANDARD;
 const $ = id => document.getElementById(id);
 const canvas = $('canvas'), statusLine = $('status');
 const ctx = canvas.getContext('2d', { alpha: false });
 const BORDER = 3; // white cells around the grid
-let cols = START_COLS, fps = START_FPS;
+let { cols, fps } = qrftTune.STANDARD;
+let tested = null; // the [cols, fps] that won the test. Files can't be sent before one
 let tune = null; // while trying out settings: { step, until, before: [cols, fps] }
 let file = null; // { name, encoder } being sent. Has no name when only practising
 let view = null, viewKey = '', seq = 0, paused = false, next = null, wakeLock = null;
-
-// The browser remembers the setting for next time. Not essential, so failures
-// (such as in private windows) are fine.
-function remember() {
-  try {
-    localStorage.setItem('qrft-setting', JSON.stringify({ cols, fps }));
-  } catch {}
-}
-try {
-  const saved = JSON.parse(localStorage.getItem('qrft-setting'));
-  const within = (n, min, max) => Number.isInteger(n) && n >= min && n <= max;
-  if (saved && within(saved.cols, MIN_COLS, MAX_COLS) && within(saved.fps, 1, MAX_FPS)) ({ cols, fps } = saved);
-} catch {}
 
 // Sizes the grid to the window, using a whole number of device pixels per cell.
 function fit() {
@@ -155,7 +143,7 @@ function stopTuning(letter) {
   tune = next = null;
   $('controls').hidden = false;
   $('tuning').hidden = true;
-  if (chosen) remember();
+  if (chosen) tested = [cols, fps];
   if (file && !file.name) { // only practising, so back to choosing a file
     close();
     if (chosen) showSaved(letter);
@@ -163,10 +151,10 @@ function stopTuning(letter) {
 }
 
 function showSaved(letter) {
-  $('setting').textContent = `Setting ${letter}: ${cols} columns, ${fps} grids per second. This browser will use it from now on.`;
+  $('setting').textContent = `Setting ${letter}: ${cols} columns, ${fps} grids per second. Choose a file or drop one here.`;
   $('saved').hidden = false;
-  $('intro').hidden = $('advice').hidden = true;
-  $('choose').textContent = 'Choose file to send';
+  $('advice').hidden = true;
+  $('choose').hidden = false;
   $('optimize').textContent = 'Optimize again';
 }
 
@@ -241,6 +229,10 @@ function message(text, bad = false) {
 
 let opening = 0;
 async function open(chosen) {
+  if (!tested) {
+    message('Optimize the connection first, then add your file.', true);
+    return;
+  }
   const { name } = chosen, mine = ++opening;
   message(`Preparing ${name}…`);
   try {
@@ -301,11 +293,10 @@ function press(key) {
   else if (key === ']') cols = Math.min(cols + 20, MAX_COLS);
   else if (key === '[') cols = Math.max(cols - 20, MIN_COLS);
   else if (key === 'o') startTuning();
-  else if (key === 'r') [cols, fps] = [START_COLS, START_FPS];
+  else if (key === 'r') [cols, fps] = tested;
   else if (key === 'f') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
   else return false;
   if (key === '[' || key === ']' || key === 'r') next = null;
-  if (!tune) remember();
   report();
   return true;
 }
@@ -353,6 +344,8 @@ addEventListener('drop', e => {
   const { files } = e.dataTransfer;
   if (files.length > 1) {
     if (!file) message('One file at a time. Zip them together first.', true);
+  } else if (files.length && tune && !tested) {
+    $('step').textContent = 'Press the letter first, then add your file.';
   } else if (files.length) {
     close();
     open(files[0]);

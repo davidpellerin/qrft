@@ -1,7 +1,7 @@
 # qrft
 
 Sends a file from a screen to a camera, using nothing but two web pages. The
-sender turns a file into an animated colour grid. The receiver watches it through
+sender turns a file into an animated QR-like code. The receiver watches it through
 a camera and rebuilds the file. The file never touches a network.
 
 - **Receiver:** https://qrft-95a86702b36a.s3.us-east-1.amazonaws.com/index.html
@@ -26,16 +26,16 @@ The site is served from the `gh-pages` branch, which holds only the built pages.
 
 ## Getting the most speed
 
-Before choosing a file, press **Optimize connection** on the sender, hold the phone
-sideways and fill its view with the grid. The sender tries 25 settings, about a
-second each. After one round the phone shows the letter of the fastest: press it on
-the sender. The browser remembers the setting for next time. Optimize again if you
-change phones, distance or lighting. Pressing `O` does the same while a file is
-sending, without losing progress.
+Each time you open the sender, it has to test the connection before it can send.
+Press **Optimize & Send File**, hold the phone sideways and fill its view with the
+grid. The sender tries 25 settings, about a second each. After one round the phone
+shows the letter of the fastest: press it on the sender, then choose your file.
+Test again if you change phones, distance or lighting. Pressing `O` does the same
+while a file is sending, without losing progress.
 
 To adjust it yourself instead: if the receiver reads few
 bands, press `[` in the sender for a coarser grid or `-` to slow down. If it reads
-them all, try `]` and `+`. Press `R` to go back to the starting settings. None of
+them all, try `]` and `+`. Press `R` to go back to the tested settings. None of
 these lose the progress made so far.
 
 Files can be up to 256 MB. The receiver checks the SHA-256 itself, and both pages
