@@ -38,3 +38,8 @@ show it.
 - `web/grid.js`: drawing and reading the colour grid, and error correction
 - `web/send.html`, `web/index.html`: the sender and receiver pages
 - `web/vendor/`: the QR code scanner, zxing-wasm
+
+## License
+
+[MIT](LICENSE). The bundled QR code scanner has its own licenses: zxing-wasm is
+MIT, and the zxing-cpp code inside it is Apache 2.0.
