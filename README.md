@@ -33,10 +33,14 @@ shows the letter of the fastest: press it on the sender, then choose your file.
 Test again if you change phones, distance or lighting. Pressing `O` does the same
 while a file is sending, without losing progress.
 
-To adjust it yourself instead: if the receiver reads few
-bands, press `[` in the sender for a coarser grid or `-` to slow down. If it reads
-them all, try `]` and `+`. Press `R` to go back to the tested settings. None of
-these lose the progress made so far.
+The sender can't tell when the phone has the whole file, so press **Done** when it
+does. You can then send another file without testing again.
+
+Press `?` while sending for the other controls and details. The keys work whether
+or not it is open. To adjust the setting yourself: if the receiver reads few bands,
+press `[` for a coarser grid or `-` to slow down. If it reads them all, try `]` and
+`+`. Press `R` to go back to the tested settings. None of these lose
+the progress made so far.
 
 Files can be up to 256 MB. The receiver checks the SHA-256 itself, and both pages
 show it.
