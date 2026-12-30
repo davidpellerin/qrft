@@ -91,7 +91,8 @@ function testPages() {
 // Simulates a receiver watching the sender try each setting.
 function testTuning() {
   const { SETTINGS, STEP_MS, Tuner } = qrftTune;
-  assert.equal(new Set(SETTINGS.map(s => `${s.cols} ${s.fps}`)).size, 24);
+  assert.equal(new Set(SETTINGS.map(s => `${s.cols} ${s.fps}`)).size, SETTINGS.length);
+  assert(SETTINGS.every(s => /^[A-Z]$/.test(s.letter)));
   // Packets read per visit: 320 columns at 15 fps is best, over 360 is unreadable.
   const yields = s => s.cols > 360 ? 0 : s.cols === 320 && s.fps === 15 ? 200 : 100;
   function watch(tuner, from, steps, at) {
@@ -108,19 +109,19 @@ function testTuning() {
   const tuner = new Tuner();
   watch(tuner, 5, 20, 0);
   assert.equal(tuner.best(), null, 'too early to say');
-  watch(tuner, 25, 8, 20 * STEP_MS);
+  watch(tuner, 25, 12, 20 * STEP_MS);
   const best = tuner.best();
   assert.deepEqual([best.cols, best.fps, best.rate], [320, 15, 200]);
   assert.deepEqual(tuner.results().map(s => s.rate).slice(0, 2), [200, 100]);
   // A near-tie goes to the coarser grid.
-  const at = SETTINGS.findIndex(s => s.cols === 200 && s.fps === 10), { visits: n } = tuner.scores[at];
+  const at = SETTINGS.findIndex(s => s.cols === 280 && s.fps === 10), { visits: n } = tuner.scores[at];
   tuner.scores[at].packets = 192 * n;
   assert.equal(tuner.best().letter, SETTINGS[at].letter);
   tuner.scores[at].packets = 100 * n;
   // Looking away must not count against the settings missed.
   const visits = () => tuner.scores.reduce((sum, s) => sum + s.visits, 0);
   const had = visits();
-  watch(tuner, 40, 1, 60 * STEP_MS);
+  watch(tuner, 44, 1, 60 * STEP_MS);
   assert(visits() - had <= 2);
   // A late frame belongs to the setting it shows.
   const late = new Tuner();

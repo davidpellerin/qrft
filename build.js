@@ -8,7 +8,7 @@ const { createHash } = require('crypto');
 
 // Where the receiver is published. The sender page links to it. If it changes,
 // web/receiver-qr.svg has to be redrawn (the tests check that they match).
-const RECEIVER_URL = 'https://davidpellerin.github.io/qrft/';
+const RECEIVER_URL = 'https://qrft-95a86702b36a.s3.us-east-1.amazonaws.com/index.html';
 
 const read = (name, encoding = 'utf8') => fs.readFileSync(path.join(__dirname, 'web', name), encoding);
 

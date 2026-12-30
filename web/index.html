@@ -394,7 +394,7 @@ function summary() {
   const row = (s, name) => `<tr${s.letter === best.letter ? ' class="won"' : ''}><td>${s.letter}${name && ` (${name})`}</td><td>${s.cols} columns</td><td>${s.fps} fps</td><td>${speed(s)}</td></tr>`;
   const times = best.rate / standard.rate;
   const gain = best.letter === standard.letter ? 'the standard setting is already the best'
-    : times >= 1.05 && times < Infinity ? `${times.toFixed(1)}× the standard speed` : 'the best of the 24 settings';
+    : times >= 1.05 && times < Infinity ? `${times.toFixed(1)}× the standard speed` : `the best of the ${qrftTune.SETTINGS.length} settings`;
   return `<p class="big">Setting ${best.letter} is best</p><p>${speed(best)}, ${gain}</p>` +
     `<table>${row(best, '')}${others.map(s => row(s, '')).join('')}${best.letter === standard.letter ? '' : row(standard, 'standard')}</table>` +
     `${all[0].rate > best.rate ? '<p class="why">Speeds within 5% are too close to call</p>' : ''}` +

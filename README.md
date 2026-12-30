@@ -4,8 +4,8 @@ Sends a file from a screen to a camera, using nothing but two web pages. The
 sender turns a file into an animated colour grid. The receiver watches it through
 a camera and rebuilds the file. The file never touches a network.
 
-- **Receiver:** https://davidpellerin.github.io/qrft/
-- **Sender:** https://davidpellerin.github.io/qrft/send.html
+- **Receiver:** https://qrft-95a86702b36a.s3.us-east-1.amazonaws.com/index.html
+- **Sender:** https://qrft-95a86702b36a.s3.us-east-1.amazonaws.com/send.html
 
 Building needs [Node](https://nodejs.org) and nothing else. With
 [just](https://just.systems) installed, `just` lists all the commands:
@@ -27,7 +27,7 @@ The site is served from the `gh-pages` branch, which holds only the built pages.
 ## Getting the most speed
 
 Before choosing a file, press **Optimize connection** on the sender, hold the phone
-sideways and fill its view with the grid. The sender tries 24 settings, about a
+sideways and fill its view with the grid. The sender tries 25 settings, about a
 second each. After one round the phone shows the letter of the fastest: press it on
 the sender. The browser remembers the setting for next time. Optimize again if you
 change phones, distance or lighting. Pressing `O` does the same while a file is
