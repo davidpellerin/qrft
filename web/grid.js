@@ -334,7 +334,7 @@
   // style of the inner loops.
   function decode(image, { lay, h }) {
     const { width, height, data: px } = image;
-    const { cols, xs, ys } = lay;
+    const { cols, rows, xs, ys } = lay;
     const [h0, h1, h2, h3, h4, h5, h6, h7] = h;
     const maxX = width - 1.001, maxY = height - 1.001, stride = width * 4;
 
@@ -431,93 +431,187 @@
       while (i < at.length - 2 && c >= at[i + 1]) i++;
       return [i, Math.min(1.2, Math.max(-0.2, (c - at[i]) / (at[i + 1] - at[i])))];
     });
-    const colSpan = spans(xs, cols), rowSpan = spans(ys, lay.rows);
-    const colNode = Int32Array.from(colSpan, s => s[0] * F), colFrac = Float32Array.from(colSpan, s => s[1]);
+    const colSpan = spans(xs, cols), rowSpan = spans(ys, rows);
 
-    // Reads a cell's colour into `cell`, scaled so local black is 0 and local
-    // white is 1. Cells are read row by row, so the lattice values for the
-    // current row are kept in `line`. This is the innermost loop, so it keeps
-    // everything in local variables, which is several times faster.
-    const line = new Float32Array(xs.length * F), cell = new Float32Array(3);
-    let lineRow = -1;
-    function read(cx, cy) {
-      if (cy !== lineRow) {
-        lineRow = cy;
-        const [j, fy] = rowSpan[cy], a = j * line.length, b = a + line.length;
+    // Samples the picture twice per cell in each direction, as light (blur mixes
+    // light, not pixel values), scaled so that local white is 1. This and the
+    // loops below are the innermost ones, so they keep to local variables.
+    const LIGHT = CURVES[curve];
+    const W = cols * 2, H = rows * 2, plane = new Float32Array(W * H * 3);
+    const line = new Float32Array(xs.length * F), across = new Float32Array(cols * 5);
+    for (let y = 0; y < H; y++) {
+      if (!(y & 1)) { // a new row of cells: how far each is off, and its white level
+        const [j, fy] = rowSpan[y >> 1], a = j * line.length, b = a + line.length;
         for (let k = 0; k < line.length; k++) line[k] = nodes[a + k] * (1 - fy) + nodes[b + k] * fy;
+        for (let c = 0; c < cols; c++) {
+          const [i, f] = colSpan[c], l = i * F, r = l + F, o = c * 5;
+          across[o] = line[l] * (1 - f) + line[r] * f;
+          across[o + 1] = line[l + 1] * (1 - f) + line[r + 1] * f;
+          for (let k = 0; k < 3; k++) {
+            const white = line[l + 5 + k] * (1 - f) + line[r + 5 + k] * f;
+            across[o + 2 + k] = 1 / LIGHT[white < 40 ? 40 : white > 255 ? 255 : white | 0];
+          }
+        }
       }
-      const a = colNode[cx], b = a + F, f = colFrac[cx], e = 1 - f;
-      const u = cx + 0.5 + line[a] * e + line[b] * f, v = cy + 0.5 + line[a + 1] * e + line[b + 1] * f;
-      const w = 1 / (h6 * u + h7 * v + 1);
-      const X = (h0 * u + h1 * v + h2) * w, Y = (h3 * u + h4 * v + h5) * w;
-      const xu = (h0 - X * h6) * w * 0.2, yu = (h3 - Y * h6) * w * 0.2;
-      const xv = (h1 - X * h7) * w * 0.2, yv = (h4 - Y * h7) * w * 0.2;
-      // The centre of the cell and four points around it, each bilinear.
-      let r = 0, g = 0, bl = 0;
-      for (let s = 0; s < 5; s++) {
-        let x = X - 0.5, y = Y - 0.5;
-        if (s === 1) { x -= xu; y -= yu; } else if (s === 2) { x += xu; y += yu; }
-        else if (s === 3) { x -= xv; y -= yv; } else if (s === 4) { x += xv; y += yv; }
-        x = x < 0 ? 0 : x > maxX ? maxX : x;
-        y = y < 0 ? 0 : y > maxY ? maxY : y;
-        const x0 = x | 0, y0 = y | 0, fx = x - x0, fy = y - y0;
-        const i = y0 * stride + x0 * 4, j = i + stride;
-        const p11 = fx * fy, p10 = fx - p11, p01 = fy - p11, p00 = 1 - fx - p01;
-        r += px[i] * p00 + px[i + 4] * p10 + px[j] * p01 + px[j + 4] * p11;
-        g += px[i + 1] * p00 + px[i + 5] * p10 + px[j + 1] * p01 + px[j + 5] * p11;
-        bl += px[i + 2] * p00 + px[i + 6] * p10 + px[j + 2] * p01 + px[j + 6] * p11;
-      }
-      const r0 = line[a + 2] * e + line[b + 2] * f, r1 = line[a + 5] * e + line[b + 5] * f;
-      const g0 = line[a + 3] * e + line[b + 3] * f, g1 = line[a + 6] * e + line[b + 6] * f;
-      const b0 = line[a + 4] * e + line[b + 4] * f, b1 = line[a + 7] * e + line[b + 7] * f;
-      cell[0] = (r / 5 - r0) / (r1 - r0 > 8 ? r1 - r0 : 8);
-      cell[1] = (g / 5 - g0) / (g1 - g0 > 8 ? g1 - g0 : 8);
-      cell[2] = (bl / 5 - b0) / (b1 - b0 > 8 ? b1 - b0 : 8);
-    }
-
-    const colours = new Float32Array(24), counts = new Uint32Array(8);
-    for (const p of lay.palette) {
-      read(p.x, p.y);
-      counts[p.colour]++;
-      for (let k = 0; k < 3; k++) colours[p.colour * 3 + k] += cell[k];
-    }
-    for (let c = 0; c < 24; c++) colours[c] /= counts[c / 3 | 0];
-
-    // Looks up the nearest palette colour in a cube of 64 levels a side, covering
-    // -0.5 to 1.5. Filling the cube costs far less than comparing every cell.
-    const nearest = new Uint8Array(262144), level = i => (i + 0.5) / 32 - 0.5;
-    for (let i = 0; i < 262144; i++) {
-      const r = level(i >> 12), g = level(i >> 6 & 63), b = level(i & 63);
-      let bestDist = Infinity;
-      for (let c = 0; c < 24; c += 3) {
-        const dr = r - colours[c], dg = g - colours[c + 1], db = b - colours[c + 2];
-        const dist = dr * dr + dg * dg + db * db;
-        if (dist < bestDist) { bestDist = dist; nearest[i] = c / 3; }
+      for (let x = 0, n = y * W * 3; x < W; x++, n += 3) {
+        const o = (x >> 1) * 5, u = x / 2 + 0.25 + across[o], v = y / 2 + 0.25 + across[o + 1];
+        const w = 1 / (h6 * u + h7 * v + 1);
+        let X = (h0 * u + h1 * v + h2) * w - 0.5, Y = (h3 * u + h4 * v + h5) * w - 0.5;
+        X = X < 0 ? 0 : X > maxX ? maxX : X;
+        Y = Y < 0 ? 0 : Y > maxY ? maxY : Y;
+        const x0 = X | 0, y0 = Y | 0, fx = X - x0, fy = Y - y0, i = y0 * stride + x0 * 4, j = i + stride;
+        const d = fx * fy, b = fx - d, c = fy - d, a = 1 - fx - c;
+        plane[n] = (LIGHT[px[i]] * a + LIGHT[px[i + 4]] * b + LIGHT[px[j]] * c + LIGHT[px[j + 4]] * d) * across[o + 2];
+        plane[n + 1] = (LIGHT[px[i + 1]] * a + LIGHT[px[i + 5]] * b + LIGHT[px[j + 1]] * c + LIGHT[px[j + 5]] * d) * across[o + 3];
+        plane[n + 2] = (LIGHT[px[i + 2]] * a + LIGHT[px[i + 6]] * b + LIGHT[px[j + 2]] * c + LIGHT[px[j + 6]] * d) * across[o + 4];
       }
     }
-    const index = v => { const i = (v + 0.5) * 32 | 0; return i < 0 ? 0 : i > 63 ? 63 : i; };
 
-    const stream = new Uint8Array(lay.packets * CODED + 1);
-    const used = Math.ceil(lay.packets * CODED * 8 / 3);
-    for (let i = 0; i < used; i++) {
-      const at = lay.data[i];
-      read(at % cols, at / cols | 0);
-      const best = nearest[index(cell[0]) << 12 | index(cell[1]) << 6 | index(cell[2])];
-      const bit = i * 3, value = best << (bit & 7);
-      stream[bit >> 3] |= value;
-      stream[(bit >> 3) + 1] |= value >> 8;
+    // Blur and shake smear each cell into its neighbours. To undo that, learn how
+    // to work out a cell's colour from the 4x4 samples around it: the weights that
+    // give the right answers for cells whose colours we know. At first those are
+    // the markers and palette samples.
+    const lesson = new Lesson(plane, W, H);
+    for (const m of lay.markers) {
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) lesson.add(m.x + dx, m.y + dy, dx || dy ? 7 : 0);
+    }
+    for (const p of lay.palette) lesson.add(p.x, p.y, p.colour);
+
+    const packets = new Array(lay.packets).fill(null), bits = CODED * 8;
+    const coded = new Uint8Array(CODED), cw = new Uint8Array(CW_LEN);
+    let missing = lay.packets;
+    for (let round = 0; round < 2 && missing; round++) {
+      const weights = lesson.solve(), before = missing;
+      for (let p = 0; p < lay.packets; p++) {
+        if (packets[p]) continue;
+        // A packet's first and last cells can be shared with its neighbours.
+        const first = Math.floor(p * bits / 3), last = Math.ceil((p + 1) * bits / 3);
+        coded.fill(0);
+        for (let i = first; i < last; i++) {
+          const colour = lesson.colour(weights, lay.data[i] % cols, lay.data[i] / cols | 0);
+          for (let c = 0; c < 3; c++) {
+            const bit = i * 3 + c - p * bits;
+            if (colour >> c & 1 && bit >= 0 && bit < bits) coded[bit >> 3] |= 1 << (bit & 7);
+          }
+        }
+        const packet = new Uint8Array(PACKET);
+        let ok = true;
+        for (let c = 0; c < CODEWORDS && ok; c++) {
+          for (let i = 0; i < CW_LEN; i++) cw[i] = coded[i * CODEWORDS + c];
+          ok = rsDecode(cw) >= 0;
+          for (let i = 0; i < CW_LEN; i++) coded[i * CODEWORDS + c] = cw[i];
+          for (let i = 0; i < CW_LEN - PARITY; i++) packet[i * CODEWORDS + c] = cw[i];
+        }
+        if (!ok) continue;
+        packets[p] = packet;
+        missing--;
+        // Now this packet's true colours are known too. A sample of them is enough.
+        if (!round) for (let i = first + 1; i < last - 1; i += 4) {
+          let colour = 0;
+          for (let c = 0; c < 3; c++) {
+            const bit = i * 3 + c - p * bits;
+            colour |= (coded[bit >> 3] >> (bit & 7) & 1) << c;
+          }
+          lesson.add(lay.data[i] % cols, lay.data[i] / cols | 0, colour, true);
+        }
+      }
+      if (missing === before) break; // nothing new to learn from
+    }
+    if (missing === lay.packets) curve = (curve + 1) % CURVES.length;
+    return packets;
+  }
+
+  // How much light each pixel value stands for. Cameras differ, and also blur the
+  // picture themselves after converting it, so there is no single right curve. Keep
+  // to one while it works, and move on to the next after a frame gives nothing.
+  const CURVES = [1.6, 2.2, 1].map(power => new Float32Array(256).map((_, i) => (i / 255) ** power));
+  let curve = 0;
+
+  // Finds, by least squares, the weights that best turn the samples around a cell
+  // into its red, green and blue, from examples of cells whose colour is known.
+  const INPUTS = 4 * 4 * 3 + 1; // the last input is always 1
+  class Lesson {
+    constructor(plane, W, H) {
+      Object.assign(this, { plane, W, H });
+      this.input = new Float64Array(INPUTS).fill(1);
+      this.products = new Float64Array(INPUTS * INPUTS); // upper triangle only
+      this.targets = new Float64Array(INPUTS * 3);
+      this.later = []; // examples put aside until they are needed
     }
 
-    const cw = new Uint8Array(CW_LEN);
-    return Array.from({ length: lay.packets }, (_, p) => {
-      const packet = new Uint8Array(PACKET);
-      for (let c = 0; c < CODEWORDS; c++) {
-        for (let i = 0; i < CW_LEN; i++) cw[i] = stream[p * CODED + i * CODEWORDS + c];
-        if (rsDecode(cw) < 0) return null;
-        for (let i = 0; i < CW_LEN - PARITY; i++) packet[i * CODEWORDS + c] = cw[i];
+    look(x, y) {
+      const { plane, W, H, input } = this;
+      for (let j = 0, n = 0; j < 4; j++) {
+        const row = Math.min(H - 1, Math.max(0, y * 2 - 1 + j)) * W;
+        for (let i = 0; i < 4; i++, n += 3) {
+          const at = (row + Math.min(W - 1, Math.max(0, x * 2 - 1 + i))) * 3;
+          input[n] = plane[at];
+          input[n + 1] = plane[at + 1];
+          input[n + 2] = plane[at + 2];
+        }
       }
-      return packet;
-    });
+    }
+
+    // Most frames need only the first round, so examples for the second can wait.
+    add(x, y, colour, wait = false) {
+      if (wait) {
+        this.later.push(x, y, colour);
+        return;
+      }
+      this.look(x, y);
+      const { input, products, targets } = this;
+      for (let i = 0; i < INPUTS; i++) {
+        const v = input[i], row = i * INPUTS;
+        for (let j = i; j < INPUTS; j++) products[row + j] += v * input[j];
+        for (let c = 0; c < 3; c++) if (colour >> c & 1) targets[i * 3 + c] += v;
+      }
+    }
+
+    // Returns INPUTS weights for red, then for green, then for blue.
+    solve() {
+      const { products, targets, later } = this, n = INPUTS;
+      for (let i = 0; i < later.length; i += 3) this.add(later[i], later[i + 1], later[i + 2]);
+      this.later = [];
+      let trace = 0;
+      for (let i = 0; i < n; i++) trace += products[i * n + i];
+      const ridge = trace / n * 1e-3; // keeps the weights small, so noise isn't amplified
+      const low = new Float64Array(n * n), weights = new Float64Array(n * 3); // Cholesky
+      for (let i = 0; i < n; i++) {
+        for (let j = 0; j <= i; j++) {
+          let s = products[j * n + i] + (i === j ? ridge : 0);
+          for (let k = 0; k < j; k++) s -= low[i * n + k] * low[j * n + k];
+          low[i * n + j] = i === j ? Math.sqrt(Math.max(s, 1e-12)) : s / low[j * n + j];
+        }
+      }
+      for (let c = 0; c < 3; c++) {
+        const w = weights.subarray(c * n, (c + 1) * n);
+        for (let i = 0; i < n; i++) {
+          let s = targets[i * 3 + c];
+          for (let k = 0; k < i; k++) s -= low[i * n + k] * w[k];
+          w[i] = s / low[i * n + i];
+        }
+        for (let i = n - 1; i >= 0; i--) {
+          let s = w[i];
+          for (let k = i + 1; k < n; k++) s -= low[k * n + i] * w[k];
+          w[i] = s / low[i * n + i];
+        }
+      }
+      return weights;
+    }
+
+    // Returns a cell's colour: bit 0 red, bit 1 green, bit 2 blue.
+    colour(weights, x, y) {
+      this.look(x, y);
+      const { input } = this;
+      let r = 0, g = 0, b = 0;
+      for (let i = 0; i < INPUTS; i++) {
+        const v = input[i];
+        r += v * weights[i];
+        g += v * weights[i + INPUTS];
+        b += v * weights[i + 2 * INPUTS];
+      }
+      return (r > 0.5 ? 1 : 0) | (g > 0.5 ? 2 : 0) | (b > 0.5 ? 4 : 0);
+    }
   }
 
   // Gives lattice nodes without a readable marker the mean of their neighbours.

@@ -30,7 +30,7 @@ function testReedSolomon() {
   }
 }
 
-// Draws grids at 4 pixels per cell and reads them back.
+// Draws grids at 4 pixels per cell and reads them back, sharp and then blurred.
 function testGrid() {
   const SCALE = 4;
   for (const [cols, rows] of [[160, 90], [240, 135], [333, 201]]) {
@@ -44,7 +44,19 @@ function testGrid() {
         data.set([c & 1 && 255, c & 2 && 255, c & 4 && 255, 255], (y * width + x) * 4);
       }
     }
-    assert.deepEqual(decode({ width, height, data }, { lay, h: [SCALE, 0, 0, 0, SCALE, 0, 0, 0] }), packets);
+    const h = [SCALE, 0, 0, 0, SCALE, 0, 0, 0];
+    assert.deepEqual(decode({ width, height, data }, { lay, h }), packets);
+    // Smear every pixel over 6x6, one and a half cells. The reader has to undo that.
+    let blurred = data;
+    for (const step of [4, width * 4]) {
+      const from = blurred;
+      blurred = from.map((_, i) => {
+        let sum = 0;
+        for (let k = -3; k <= 3; k++) sum += (from[i + k * step] ?? 255) * (Math.abs(k) === 3 ? 0.5 : 1);
+        return sum / 6;
+      });
+    }
+    assert.deepEqual(decode({ width, height, data: blurred }, { lay, h }), packets, 'blurred');
   }
 }
 
