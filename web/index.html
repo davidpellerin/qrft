@@ -50,13 +50,15 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
   #message.bad { color: var(--bad); }
 
   .sending { height: 100dvh; color: #111; background: #fff; overflow: hidden; color-scheme: light; }
-  #sender { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  #sender { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
   main { flex: 1; min-height: 0; display: grid; place-items: center; }
   canvas { display: block; image-rendering: pixelated; }
   footer { font: 13px/1.4 ui-monospace, monospace; padding: 0 12px calc(env(safe-area-inset-bottom) + 6px); display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; }
   footer button { padding: 0 .5rem; }
   .full { cursor: none; } /* nothing but the grid, to fit as much as possible */
-  .full footer { display: none; }
+  .full footer, .full #play { display: none; }
+  #play { position: absolute; inset: auto 0 0; height: 4px; background: #e4e4e8; } /* in the footer's padding, to take no room from the grid */
+  #play div { height: 100%; background: var(--accent); transform: scaleX(0); transform-origin: left; }
   #full { font-weight: 600; color: #fff; background: #111; border-color: #111; }
   footer kbd { font: inherit; color: #555; background: #eee; border-radius: 3px; padding: 0 .35em; }
   #controls { display: flex; gap: 6px; margin-left: auto; }
@@ -158,6 +160,7 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
 </section>
 <section id="sender" hidden>
   <main id="main"><canvas id="canvas"></canvas></main>
+  <div id="play" aria-hidden="true"><div id="played"></div></div>
   <footer>
     <span id="send-status"></span>
     <span id="controls">

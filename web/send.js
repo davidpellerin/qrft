@@ -118,14 +118,23 @@ function draw({ cells, lay, cell, dpr }) {
   ctx.putImageData(image, 0, 0);
 }
 
+// Fills up each time as many packets have been shown as it takes to hold the file.
+// It says nothing about what the phone has: the sender can't know.
+function showPlay() {
+  const { k } = file.encoder;
+  const part = view && k > view.lay.packets ? seq % k / k : 1; // a tiny file fits in every grid
+  $('played').style.transform = `scaleX(${part})`;
+}
+
 function report() {
+  showPlay();
   if (!view) {
     statusLine.textContent = 'Window too small for this grid. Enlarge it or press [ for a coarser grid.';
     return;
   }
   const { lay } = view;
   const { length } = file.encoder, rate = lay.packets * (qrftGrid.PACKET - 17) * fps;
-  statusLine.textContent = `${file.name} · ${size(length)} · ${paused ? 'PAUSED' : `about ${Math.ceil(length / rate)}s`}`;
+  statusLine.textContent = `${file.name} · ${size(length)}${paused ? ' · PAUSED' : ''}`;
   $('details').textContent = `${lay.cols}×${lay.rows} · ${fps} fps · ${size(rate)}/s`;
 }
 
