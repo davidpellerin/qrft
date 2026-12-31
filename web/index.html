@@ -101,22 +101,22 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
   .scanning #status { margin: 0; }
   .scanning #quality { margin: .25rem 0 0; font-size: .75rem; line-height: 1.35; opacity: .8; }
 
-  /* Sideways, the camera fills the window and the status sits between
-     the grid's lower corners, which have to stay visible for aiming. If the page doesn't turn with the phone (portrait lock), receive.js sets
+  /* Sideways, the camera fills the window and the status sits in the
+     middle, since the grid's corners have to stay visible for aiming. If the page doesn't turn with the phone (portrait lock), receive.js sets
      data-turn, which turns everything but the camera instead. */
-  .sideways { --wide: 100vw; --tall: 100dvh; --turn: 0deg; --side: max(env(safe-area-inset-left), env(safe-area-inset-right)); --under: env(safe-area-inset-bottom); }
-  .sideways[data-turn] { --wide: 100dvh; --tall: 100vw; --side: max(env(safe-area-inset-top), env(safe-area-inset-bottom)); --under: env(safe-area-inset-left); }
+  .sideways { --wide: 100vw; --tall: 100dvh; --turn: 0deg; --side: max(env(safe-area-inset-left), env(safe-area-inset-right)); }
+  .sideways[data-turn] { --wide: 100dvh; --tall: 100vw; --side: max(env(safe-area-inset-top), env(safe-area-inset-bottom)); }
   .sideways[data-turn="right"] { --turn: 90deg; }
   .sideways[data-turn="left"] { --turn: -90deg; }
   .scanning.sideways #receive-page { position: relative; padding: 0; }
   .scanning.sideways #panel, .scanning.sideways #hint { position: absolute; left: 50%; top: 50%; }
   .scanning.sideways #panel { width: var(--wide); height: var(--tall); padding: 0; transform: translate(-50%, -50%) rotate(var(--turn)); pointer-events: none; }
-  .scanning.sideways #readout { position: absolute; left: 50%; bottom: calc(var(--under) + .5rem); transform: translateX(-50%); width: max-content; max-width: 50%; padding: .4rem .9rem .5rem; border-radius: .75rem; background: rgb(0 0 0 / .7); font-size: .85rem; text-align: center; }
+  .scanning.sideways #readout { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: max-content; max-width: 50%; padding: .4rem .9rem .5rem; border-radius: .75rem; background: rgb(0 0 0 / .7); font-size: .85rem; text-align: center; }
   .scanning.sideways #panel .row { position: absolute; right: calc(var(--side) + .5rem); top: 50%; transform: translateY(-50%); margin: 0; flex-direction: column; align-items: flex-end; pointer-events: auto; }
   .scanning.sideways #panel .row > * { padding: .4rem .8rem; font-size: .85rem; background: rgb(0 0 0 / .7); }
   .scanning.sideways #cameras { max-width: 8rem; }
   .scanning.sideways progress { display: block; height: .4rem; margin-bottom: .25rem; }
-  .scanning.sideways #hint { transform: translate(-50%, -50%) rotate(var(--turn)); }
+  .scanning.sideways #hint { transform: translate(-50%, -50%) rotate(var(--turn)) translateY(calc(var(--tall) / -4)); }
 </style>
 </head>
 <body>
