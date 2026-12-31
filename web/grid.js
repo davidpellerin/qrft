@@ -48,16 +48,19 @@
   }
   const GEN = generator(PARITY);
 
+  // PRODUCTS[a * 256 + b] is a times b, to keep encoding fast.
+  const PRODUCTS = new Uint8Array(65536);
+  for (let a = 0; a < 256; a++) for (let b = 0; b < 256; b++) PRODUCTS[a << 8 | b] = mul(a, b);
+
   // Fills in the check bytes at the end of a codeword.
   function rsEncode(cw, gen = GEN) {
-    const parity = gen.length, rem = new Uint8Array(parity);
-    for (let i = 0; i < cw.length - parity; i++) {
-      const f = cw[i] ^ rem[0];
-      rem.copyWithin(0, 1);
-      rem[parity - 1] = 0;
-      if (f) for (let j = 0; j < parity; j++) rem[j] ^= mul(gen[j], f);
+    const parity = gen.length, length = cw.length - parity, rem = new Uint8Array(cw.length);
+    rem.set(cw.subarray(0, length));
+    for (let i = 0; i < length; i++) {
+      const row = rem[i] << 8;
+      if (row) for (let j = 0; j < parity; j++) rem[i + 1 + j] ^= PRODUCTS[row | gen[j]];
     }
-    cw.set(rem, cw.length - parity);
+    cw.set(rem.subarray(length), length);
   }
 
   // Corrects a codeword in place. Returns the number of bytes fixed, or -1.
@@ -431,10 +434,11 @@
     const colSpan = spans(xs, cols), rowSpan = spans(ys, lay.rows);
     const colNode = Int32Array.from(colSpan, s => s[0] * F), colFrac = Float32Array.from(colSpan, s => s[1]);
 
-    // Reads a cell's colour into R, G, B, scaled so local black is 0 and local
+    // Reads a cell's colour into `cell`, scaled so local black is 0 and local
     // white is 1. Cells are read row by row, so the lattice values for the
-    // current row are kept in `line`.
-    const line = new Float32Array(xs.length * F);
+    // current row are kept in `line`. This is the innermost loop, so it keeps
+    // everything in local variables, which is several times faster.
+    const line = new Float32Array(xs.length * F), cell = new Float32Array(3);
     let lineRow = -1;
     function read(cx, cy) {
       if (cy !== lineRow) {
@@ -443,43 +447,62 @@
         for (let k = 0; k < line.length; k++) line[k] = nodes[a + k] * (1 - fy) + nodes[b + k] * fy;
       }
       const a = colNode[cx], b = a + F, f = colFrac[cx], e = 1 - f;
-      project(cx + 0.5 + line[a] * e + line[b] * f, cy + 0.5 + line[a + 1] * e + line[b + 1] * f);
-      const xu = Xu * 0.2, yu = Yu * 0.2, xv = Xv * 0.2, yv = Yv * 0.2;
-      R = G = B = 0;
-      add(X, Y);
-      add(X - xu, Y - yu);
-      add(X + xu, Y + yu);
-      add(X - xv, Y - yv);
-      add(X + xv, Y + yv);
+      const u = cx + 0.5 + line[a] * e + line[b] * f, v = cy + 0.5 + line[a + 1] * e + line[b + 1] * f;
+      const w = 1 / (h6 * u + h7 * v + 1);
+      const X = (h0 * u + h1 * v + h2) * w, Y = (h3 * u + h4 * v + h5) * w;
+      const xu = (h0 - X * h6) * w * 0.2, yu = (h3 - Y * h6) * w * 0.2;
+      const xv = (h1 - X * h7) * w * 0.2, yv = (h4 - Y * h7) * w * 0.2;
+      // The centre of the cell and four points around it, each bilinear.
+      let r = 0, g = 0, bl = 0;
+      for (let s = 0; s < 5; s++) {
+        let x = X - 0.5, y = Y - 0.5;
+        if (s === 1) { x -= xu; y -= yu; } else if (s === 2) { x += xu; y += yu; }
+        else if (s === 3) { x -= xv; y -= yv; } else if (s === 4) { x += xv; y += yv; }
+        x = x < 0 ? 0 : x > maxX ? maxX : x;
+        y = y < 0 ? 0 : y > maxY ? maxY : y;
+        const x0 = x | 0, y0 = y | 0, fx = x - x0, fy = y - y0;
+        const i = y0 * stride + x0 * 4, j = i + stride;
+        const p11 = fx * fy, p10 = fx - p11, p01 = fy - p11, p00 = 1 - fx - p01;
+        r += px[i] * p00 + px[i + 4] * p10 + px[j] * p01 + px[j + 4] * p11;
+        g += px[i + 1] * p00 + px[i + 5] * p10 + px[j + 1] * p01 + px[j + 5] * p11;
+        bl += px[i + 2] * p00 + px[i + 6] * p10 + px[j + 2] * p01 + px[j + 6] * p11;
+      }
       const r0 = line[a + 2] * e + line[b + 2] * f, r1 = line[a + 5] * e + line[b + 5] * f;
       const g0 = line[a + 3] * e + line[b + 3] * f, g1 = line[a + 6] * e + line[b + 6] * f;
       const b0 = line[a + 4] * e + line[b + 4] * f, b1 = line[a + 7] * e + line[b + 7] * f;
-      R = (R / 5 - r0) / (r1 - r0 > 8 ? r1 - r0 : 8);
-      G = (G / 5 - g0) / (g1 - g0 > 8 ? g1 - g0 : 8);
-      B = (B / 5 - b0) / (b1 - b0 > 8 ? b1 - b0 : 8);
+      cell[0] = (r / 5 - r0) / (r1 - r0 > 8 ? r1 - r0 : 8);
+      cell[1] = (g / 5 - g0) / (g1 - g0 > 8 ? g1 - g0 : 8);
+      cell[2] = (bl / 5 - b0) / (b1 - b0 > 8 ? b1 - b0 : 8);
     }
 
     const colours = new Float32Array(24), counts = new Uint32Array(8);
     for (const p of lay.palette) {
       read(p.x, p.y);
       counts[p.colour]++;
-      colours[p.colour * 3] += R;
-      colours[p.colour * 3 + 1] += G;
-      colours[p.colour * 3 + 2] += B;
+      for (let k = 0; k < 3; k++) colours[p.colour * 3 + k] += cell[k];
     }
     for (let c = 0; c < 24; c++) colours[c] /= counts[c / 3 | 0];
+
+    // Looks up the nearest palette colour in a cube of 64 levels a side, covering
+    // -0.5 to 1.5. Filling the cube costs far less than comparing every cell.
+    const nearest = new Uint8Array(262144), level = i => (i + 0.5) / 32 - 0.5;
+    for (let i = 0; i < 262144; i++) {
+      const r = level(i >> 12), g = level(i >> 6 & 63), b = level(i & 63);
+      let bestDist = Infinity;
+      for (let c = 0; c < 24; c += 3) {
+        const dr = r - colours[c], dg = g - colours[c + 1], db = b - colours[c + 2];
+        const dist = dr * dr + dg * dg + db * db;
+        if (dist < bestDist) { bestDist = dist; nearest[i] = c / 3; }
+      }
+    }
+    const index = v => { const i = (v + 0.5) * 32 | 0; return i < 0 ? 0 : i > 63 ? 63 : i; };
 
     const stream = new Uint8Array(lay.packets * CODED + 1);
     const used = Math.ceil(lay.packets * CODED * 8 / 3);
     for (let i = 0; i < used; i++) {
       const at = lay.data[i];
       read(at % cols, at / cols | 0);
-      let best = 0, bestDist = Infinity;
-      for (let c = 0; c < 8; c++) {
-        const r = R - colours[c * 3], g = G - colours[c * 3 + 1], b = B - colours[c * 3 + 2];
-        const dist = r * r + g * g + b * b;
-        if (dist < bestDist) { bestDist = dist; best = c; }
-      }
+      const best = nearest[index(cell[0]) << 12 | index(cell[1]) << 6 | index(cell[2])];
       const bit = i * 3, value = best << (bit & 7);
       stream[bit >> 3] |= value;
       stream[(bit >> 3) + 1] |= value >> 8;

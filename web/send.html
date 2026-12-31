@@ -210,7 +210,9 @@ async function run(mine) {
   let due = performance.now();
   while (file === mine) {
     if (!paused || !next) next = prepare();
-    while (performance.now() < due - 4) await new Promise(requestAnimationFrame);
+    // Always wait for at least one screen refresh. Otherwise a grid that takes too
+    // long to prepare would leave the browser no time to draw or notice clicks.
+    do await new Promise(requestAnimationFrame); while (performance.now() < due - 4);
     if (file !== mine) return;
     due = Math.max(due + 1000 / fps, performance.now());
     if (next) draw(next);
