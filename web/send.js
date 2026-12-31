@@ -95,7 +95,6 @@ function message(text, bad = false) {
 let opening = 0;
 async function open(chosen) {
   const { name } = chosen, mine = ++opening;
-  fullScreen(true); // before anything slow, while the browser still allows it
   message(`Preparing ${name}…`);
   try {
     if (chosen.size > qrft.MAX_FILE) throw new Error('files can be at most 256 MB');
@@ -119,7 +118,7 @@ function begin(sending) {
   showHelp(false);
   $('send-hash').textContent = `SHA-256 ${file.encoder.sha256}`;
   $('picker').hidden = true;
-  document.body.classList.add('sending'); // hides the toolbar, to leave more room for the grid
+  document.body.classList.add('sending');
   $('sender').hidden = false;
   keepAwake();
   run(file).catch(err => { close(); fullScreen(false); message(`Stopped: ${err.message}`, true); });
@@ -134,9 +133,8 @@ function close() {
   wakeLock = null;
 }
 
-// Full screen fits more rows in each grid. Browsers only allow it straight after
-// a click or key press, and choosing a file can use that up. If it's refused,
-// the button stays in view, and clicking the grid does the same.
+// Full screen shows nothing but the grid, and fits more rows in it. It's up to the
+// user: the button, F, or a click on the grid.
 function fullScreen(on) {
   if (!document.fullscreenEnabled || on === Boolean(document.fullscreenElement)) return;
   (on ? document.documentElement.requestFullscreen() : document.exitFullscreen()).catch(() => {});
@@ -192,6 +190,7 @@ for (const button of document.querySelectorAll('[data-key]')) {
   };
 }
 $('full').hidden = !document.fullscreenEnabled; // iPhones don't have it
+document.body.classList.toggle('no-full', !document.fullscreenEnabled);
 $('main').onclick = () => fullScreen(true);
 $('done').onclick = () => {
   close();
