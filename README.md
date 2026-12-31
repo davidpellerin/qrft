@@ -42,7 +42,7 @@ Full screen shows only the grid, to fit as much data as possible. The keys still
 `Space` pauses, and `Esc` brings back the controls. Outside full screen, press `?` for
 the other controls and details. To adjust the setting yourself, press **Details** on
 the receiver to see how many bands it reads. If it reads few, press `[` for a coarser
-grid or `-` to slow down. If it reads them all, try `]` and `+`. Press `R` to go back
+grid or `-` to slow down. If it reads them all, try `]` and `+`. Press `0` to go back
 to the standard settings. None of these lose the progress made so far.
 
 Files can be up to 256 MB. The receiver checks the SHA-256 itself, and both sides
@@ -54,6 +54,7 @@ show it.
 - `web/grid.js`: drawing and reading the colour grid, and error correction
 - `web/index.html`: the page, its styles, the About text, and the switch between them
 - `web/send.js`, `web/receive.js`: the two halves of the page
+- `web/rick.jpg`: nothing to see here
 - `web/vendor/`: the QR code scanner, zxing-wasm
 
 ## License

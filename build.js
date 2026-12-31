@@ -19,6 +19,7 @@ function buildPages() {
     RECEIVE: read('receive.js'),
     ZXING: read('vendor/zxing-reader.js'),
     WASM: read('vendor/zxing_reader.wasm', 'base64'),
+    RICK: read('rick.jpg', 'base64'),
     LICENSE: read('vendor/LICENSE-zxing-wasm'),
   });
   // A short code that changes whenever the page does.

@@ -170,7 +170,7 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
       <span id="details"></span>
       <span>grid <button data-key="[">Coarser <kbd>[</kbd></button> <button data-key="]">Denser <kbd>]</kbd></button></span>
       <span>speed <button data-key="-">Slower <kbd>-</kbd></button> <button data-key="+">Faster <kbd>+</kbd></button></span>
-      <button data-key="r" title="Back to the grid and speed the sender started with. Keeps the progress made so far.">Reset <kbd>R</kbd></button>
+      <button data-key="0" title="Back to the grid and speed the sender started with. Keeps the progress made so far.">Reset <kbd>0</kbd></button>
       <span>pause <kbd>Space</kbd></span>
       <span id="send-hash"></span>
     </div>
@@ -228,7 +228,7 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
   </details>
   <details class="card">
     <summary>What are the sender's keyboard shortcuts?</summary>
-    <p><kbd>F</kbd> full screen · <kbd>Space</kbd> pause · <kbd>[</kbd> <kbd>]</kbd> coarser or denser · <kbd>-</kbd> <kbd>+</kbd> slower or faster · <kbd>R</kbd> reset · <kbd>?</kbd> controls and details</p>
+    <p><kbd>F</kbd> full screen · <kbd>Space</kbd> pause · <kbd>[</kbd> <kbd>]</kbd> coarser or denser · <kbd>-</kbd> <kbd>+</kbd> slower or faster · <kbd>0</kbd> reset · <kbd>?</kbd> controls and details</p>
   </details>
   <details class="card">
     <summary>How do I know the file arrived intact?</summary>
@@ -242,6 +242,7 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
 <script>
 'use strict';
 const WASM = '{{WASM}}';
+const RICK = '{{RICK}}';
 const $ = id => document.getElementById(id);
 
 function size(n) {

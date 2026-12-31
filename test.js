@@ -31,12 +31,16 @@ function testReedSolomon() {
 }
 
 // Draws grids at 4 pixels per cell and reads them back, sharp and then blurred.
+// Half of them hold a picture: a dark disc on a bright background.
 function testGrid() {
   const SCALE = 4;
-  for (const [cols, rows] of [[160, 90], [240, 135], [333, 201]]) {
-    const lay = layout(cols, rows);
+  for (const [cols, rows, picture] of [[160, 90], [240, 135], [333, 201]].flatMap(s => [[...s, false], [...s, true]])) {
+    const lay = layout(cols, rows, picture);
+    const dots = Uint8Array.from({ length: cols * rows }, (_, i) =>
+      Math.hypot(i % cols - cols / 2, Math.floor(i / cols) - rows / 2) < rows / 3 ? 0 : 1);
     const packets = Array.from({ length: lay.packets }, () => bytes(PACKET));
-    const cells = encode(lay, packets);
+    const cells = encode(lay, packets, dots);
+    if (picture) assert(lay.data.every(at => (cells[at] >> 1 & 1) === dots[at]), 'picture');
     const width = cols * SCALE, height = rows * SCALE, data = new Uint8ClampedArray(width * height * 4);
     for (let y = 0; y < height; y++) {
       for (let x = 0; x < width; x++) {
@@ -79,7 +83,7 @@ async function testCodes() {
     const [found] = await ZXingWASM.readBarcodes({ width: size, height: size, data }, { formats: ['QRCode'] });
     return found?.text;
   }
-  for (const text of ['QRFT1 0 80 50', 'QRFT1 3 240 135', 'QRFT1 2 480 1000', 'QRFT1 3 480 1000 X']) {
+  for (const text of ['QRFT1 0 80 50', 'QRFT1 3 240 135', 'QRFT1 2 480 1000', 'QRFT1 3 480 1000 P']) {
     const code = qrCode(text);
     assert.equal(await scan((x, y) => code[y * 21 + x], 21), text);
   }

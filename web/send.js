@@ -20,7 +20,7 @@ function fit() {
     Math.floor(w / cell) - 2 * BORDER, Math.floor((rows + 2 * BORDER) * 16 / 9) - 2 * BORDER));
   const key = [wide, rows, cell, dpr].join();
   if (key === viewKey) return;
-  const lay = rows >= 50 && w >= cell * (cols + 2 * BORDER) ? qrftGrid.layout(wide, rows) : null;
+  const lay = rows >= 50 && w >= cell * (cols + 2 * BORDER) ? qrftGrid.layout(wide, rows, Boolean(clip)) : null;
   if (!lay || lay.packets < 1) {
     view = null;
     viewKey = key;
@@ -35,7 +35,64 @@ function prepare() {
   if (!view) return null;
   const { lay, cell, dpr } = view, { encoder } = file;
   const packets = Array.from({ length: lay.packets }, () => encoder.packet(encoder.packetID(seq++)));
-  return { cells: qrftGrid.encode(lay, packets), lay, cell, dpr };
+  return { cells: qrftGrid.encode(lay, packets, clip && dance(lay)), lay, cell, dpr };
+}
+
+// --- Never gonna give you up ---
+//
+// R draws a few seconds of dancing in the grid's green. The file still gets
+// through, in red and blue, at two thirds of the speed.
+const CLIP = { w: 240, h: 150, across: 8, frames: 48, fps: 10 };
+let clip = null, sheet = null; // the picture of all the frames, while dancing and once loaded
+const small = new OffscreenCanvas(1, 1), smallCtx = small.getContext('2d', { willReadFrequently: true });
+
+async function rickroll() {
+  const mine = file;
+  if (!sheet) {
+    const image = new Image();
+    image.src = `data:image/jpeg;base64,${RICK}`;
+    await image.decode();
+    sheet = image;
+  }
+  if (file !== mine) return; // finished meanwhile
+  clip = clip ? null : sheet;
+  refit();
+}
+
+// Returns the current frame as one bright or dark dot per cell.
+function dance({ cols, rows }) {
+  const { w, h, across, frames, fps: rate } = CLIP;
+  const n = Math.floor(performance.now() / 1000 * rate) % frames;
+  // Fill the grid. What doesn't fit is cut off at the sides or the bottom.
+  const scale = Math.max(cols / w, rows / h), sw = cols / scale, sh = rows / scale;
+  if (small.width !== cols || small.height !== rows) {
+    small.width = cols;
+    small.height = rows;
+  }
+  smallCtx.drawImage(clip, n % across * w + (w - sw) / 2, Math.floor(n / across) * h, sw, sh, 0, 0, cols, rows);
+  const { data } = smallCtx.getImageData(0, 0, cols, rows);
+  // Dots average out as light, not as pixel values, hence the power. Each dot's
+  // error is passed on to its neighbours (Floyd-Steinberg).
+  const light = new Float32Array(cols * rows), dots = new Uint8Array(cols * rows);
+  for (let i = 0; i < light.length; i++) light[i] = (data[i * 4] / 255) ** 1.8;
+  for (let y = 0, i = 0; y < rows; y++) {
+    for (let x = 0; x < cols; x++, i++) {
+      dots[i] = light[i] > 0.5 ? 1 : 0;
+      const error = (light[i] - dots[i]) / 16, right = x + 1 < cols;
+      if (right) light[i + 1] += error * 7;
+      if (y + 1 === rows) continue;
+      if (x) light[i + cols - 1] += error * 3;
+      light[i + cols] += error * 5;
+      if (right) light[i + cols + 1] += error;
+    }
+  }
+  return dots;
+}
+
+// Makes the next grid from scratch, after a change to how it looks.
+function refit() {
+  next = null;
+  viewKey = '';
 }
 
 function draw({ cells, lay, cell, dpr }) {
@@ -115,6 +172,7 @@ function begin(sending) {
   paused = false;
   next = null;
   viewKey = '';
+  clip = null;
   showHelp(false);
   $('send-hash').textContent = `SHA-256 ${file.encoder.sha256}`;
   $('picker').hidden = true;
@@ -171,10 +229,13 @@ function press(key) {
   else if (key === '-' || key === '_') fps = Math.max(fps - 1, 1);
   else if (key === ']') cols = Math.min(cols + 20, MAX_COLS);
   else if (key === '[') cols = Math.max(cols - 20, MIN_COLS);
-  else if (key === 'r') [cols, fps] = STANDARD;
+  else if (key === '0') {
+    [cols, fps] = STANDARD;
+    clip = null;
+  } else if (key === 'r') rickroll().catch(() => {});
   else if (key === 'f') fullScreen(!document.fullscreenElement);
   else return false;
-  if (key === '[' || key === ']' || key === 'r') next = null;
+  if (key === '[' || key === ']' || key === '0') refit();
   report();
   return true;
 }

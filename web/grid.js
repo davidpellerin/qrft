@@ -10,6 +10,9 @@
 //     colours, so the receiver learns what each colour looks like on camera
 //   - all other cells carry 3 bits each: red, green and blue on or off
 //
+// A picture grid gives up green, which makes up most of the brightness we see, to
+// show a picture. Its cells carry 2 bits each, and its QR codes end in " P".
+//
 // Packets fill the data cells in reading order, so each one is a horizontal
 // band that succeeds or fails alone. A packet is 4 interleaved RS(255,207)
 // codewords, each able to fix 24 wrong bytes.
@@ -132,8 +135,8 @@
     return Array.from({ length: steps + 1 }, (_, i) => 1 + Math.round(i * (n - 4) / steps));
   }
 
-  function layout(cols, rows) {
-    if (cachedLayout?.cols === cols && cachedLayout.rows === rows) return cachedLayout;
+  function layout(cols, rows, picture = false) {
+    if (cachedLayout?.cols === cols && cachedLayout.rows === rows && cachedLayout.picture === picture) return cachedLayout;
     const kind = new Uint8Array(cols * rows);
     const inCorner = (x, y) =>
       (x < RESERVED || x >= cols - RESERVED) && (y < RESERVED || y >= rows - RESERVED);
@@ -154,9 +157,10 @@
     }));
     const data = [];
     kind.forEach((k, i) => { if (k === DATA) data.push(i); });
-    const packets = Math.floor(Math.floor(data.length * 3 / 8) / CODED);
+    const channels = picture ? [0, 2] : [0, 1, 2]; // the colours that carry data
+    const packets = Math.floor(Math.floor(data.length * channels.length / 8) / CODED);
     const corners = [[0, 0], [cols - CORNER, 0], [0, rows - CORNER], [cols - CORNER, rows - CORNER]];
-    cachedLayout = { cols, rows, xs, ys, markers, palette, corners, data: Uint32Array.from(data), packets };
+    cachedLayout = { cols, rows, picture, channels, xs, ys, markers, palette, corners, data: Uint32Array.from(data), packets };
     return cachedLayout;
   }
 
@@ -227,10 +231,11 @@
 
   // --- Encoding ---
 
-  // Returns one colour (bit 0 red, bit 1 green, bit 2 blue) per cell.
-  function encode(lay, packets) {
-    const { cols } = lay;
-    lay.codes ??= lay.corners.map((_, c) => qrCode(`QRFT1 ${c} ${cols} ${lay.rows}`));
+  // Returns one colour (bit 0 red, bit 1 green, bit 2 blue) per cell. A picture
+  // grid also needs the picture: one number per cell, 1 for bright and 0 for dark.
+  function encode(lay, packets, picture) {
+    const { cols, channels } = lay;
+    lay.codes ??= lay.corners.map((_, c) => qrCode(`QRFT1 ${c} ${cols} ${lay.rows}${lay.picture ? ' P' : ''}`));
     const cells = new Uint8Array(cols * lay.rows).fill(7);
     lay.corners.forEach(([cx, cy], c) => {
       for (let i = 0; i < CORNER * CORNER; i++) {
@@ -249,10 +254,16 @@
         for (let i = 0; i < CW_LEN; i++) stream[p * CODED + i * CODEWORDS + c] = cw[i];
       }
     });
-    const used = Math.ceil(lay.packets * CODED * 8 / 3);
+    const depth = channels.length, used = Math.ceil(lay.packets * CODED * 8 / depth);
     for (let i = 0; i < used; i++) {
-      const bit = i * 3, at = bit >> 3;
-      cells[lay.data[i]] = (stream[at] | stream[at + 1] << 8) >> (bit & 7) & 7;
+      const bit = i * depth, at = bit >> 3;
+      const value = (stream[at] | stream[at + 1] << 8) >> (bit & 7);
+      cells[lay.data[i]] = lay.picture ? value & 1 | (value & 2) << 1 : value & 7;
+    }
+    if (lay.picture) {
+      // Cells left over at the end get noise, to look like the rest.
+      for (let i = used; i < lay.data.length; i++) cells[lay.data[i]] = Math.imul(i, 0x9e3779b1) >>> 24 & 5;
+      for (const at of lay.data) cells[at] = cells[at] & 5 | picture[at] << 1;
     }
     return cells;
   }
@@ -287,17 +298,18 @@
   // Works out the grid's size and position from the corner QR codes zxing
   // found. Needs at least three of them. Returns null if this isn't a grid.
   function locate(barcodes) {
-    let cols = 0, rows = 0;
+    let cols = 0, rows = 0, picture = false;
     const found = new Map();
     for (const b of barcodes) {
-      const m = /^QRFT1 ([0-3]) (\d+) (\d+)$/.exec(b.text);
+      const m = /^QRFT1 ([0-3]) (\d+) (\d+)( P)?$/.exec(b.text);
       if (!m) continue;
       cols = +m[2];
       rows = +m[3];
+      picture = Boolean(m[4]);
       found.set(+m[1], b.position);
     }
     if (found.size < 3 || cols < 60 || rows < 50 || cols > 1000 || rows > 1000) return null;
-    const lay = layout(cols, rows);
+    const lay = layout(cols, rows, picture);
     const points = [];
     // Normalised coordinates keep the least-squares system well conditioned.
     for (const [c, pos] of found) {
@@ -327,7 +339,7 @@
   // style of the inner loops.
   function decode(image, { lay, h }) {
     const { width, height, data: px } = image;
-    const { cols, rows, xs, ys } = lay;
+    const { cols, rows, xs, ys, channels } = lay, depth = channels.length;
     const [h0, h1, h2, h3, h4, h5, h6, h7] = h;
     const maxX = width - 1.001, maxY = height - 1.001, stride = width * 4;
 
@@ -466,13 +478,13 @@
       for (let p = 0; p < lay.packets; p++) {
         if (packets[p]) continue;
         // A packet's first and last cells can be shared with its neighbours.
-        const first = Math.floor(p * bits / 3), last = Math.ceil((p + 1) * bits / 3);
+        const first = Math.floor(p * bits / depth), last = Math.ceil((p + 1) * bits / depth);
         coded.fill(0);
         for (let i = first; i < last; i++) {
           const colour = lesson.colour(weights, lay.data[i] % cols, lay.data[i] / cols | 0);
-          for (let c = 0; c < 3; c++) {
-            const bit = i * 3 + c - p * bits;
-            if (colour >> c & 1 && bit >= 0 && bit < bits) coded[bit >> 3] |= 1 << (bit & 7);
+          for (let c = 0; c < depth; c++) {
+            const bit = i * depth + c - p * bits;
+            if (colour >> channels[c] & 1 && bit >= 0 && bit < bits) coded[bit >> 3] |= 1 << (bit & 7);
           }
         }
         const packet = new Uint8Array(PACKET);
@@ -487,11 +499,12 @@
         packets[p] = packet;
         missing--;
         // Now this packet's true colours are known too. A sample of them is enough.
+        // In a picture grid green stays unknown, but then nothing reads it either.
         if (!round) for (let i = first + 1; i < last - 1; i += 4) {
           let colour = 0;
-          for (let c = 0; c < 3; c++) {
-            const bit = i * 3 + c - p * bits;
-            colour |= (coded[bit >> 3] >> (bit & 7) & 1) << c;
+          for (let c = 0; c < depth; c++) {
+            const bit = i * depth + c - p * bits;
+            colour |= (coded[bit >> 3] >> (bit & 7) & 1) << channels[c];
           }
           lesson.add(lay.data[i] % cols, lay.data[i] / cols | 0, colour, true);
         }
