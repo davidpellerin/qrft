@@ -19,7 +19,6 @@ function buildPages() {
   const page = fill('index.html', {
     PROTOCOL: read('protocol.js'),
     GRID: read('grid.js'),
-    TUNE: read('tune.js'),
     SEND: read('send.js'),
     RECEIVE: read('receive.js'),
     ZXING: read('vendor/zxing-reader.js'),

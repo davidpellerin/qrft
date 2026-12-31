@@ -35,10 +35,8 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
   #picker.over { background: light-dark(#e8f0fe, #1c2a44); }
   #picker h2 { font-size: 1.6rem; line-height: 1.25; margin: 0; text-wrap: balance; }
   #picker p { margin: 0; max-width: 26rem; text-wrap: balance; }
-  .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem; }
-  .actions button { padding: .7rem 1.6rem; }
   #picker .note { font-size: .9rem; opacity: .75; }
-  #choose { font-weight: 600; color: Canvas; background: CanvasText; border-color: CanvasText; }
+  #choose { padding: .7rem 1.6rem; font-weight: 600; color: Canvas; background: CanvasText; border-color: CanvasText; }
   .receiver { display: grid; justify-items: center; gap: .4rem; font-size: .9rem; text-align: center; }
   .receiver svg { width: 9rem; height: 9rem; }
   .receiver a { color: inherit; overflow-wrap: anywhere; }
@@ -95,20 +93,6 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
   #overlay.weak #shade, #overlay.good #shade { fill-opacity: .25; }
   .scanning #hint { display: block; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: .4rem 1rem; border-radius: 2rem; background: rgb(0 0 0 / .75); font-weight: 600; white-space: nowrap; }
   .scanning #hint:empty { display: none; }
-  #tune { margin: .75rem 0; text-align: center; }
-  #tune p { margin: 0; }
-  #tune .big { font-size: 1.6rem; font-weight: 700; line-height: 1.25; }
-  #tune table { margin: .5rem auto; border-collapse: collapse; font-size: .85rem; line-height: 1.5; font-variant-numeric: tabular-nums; }
-  #tune td { padding: 0 .3rem; text-align: right; white-space: nowrap; }
-  #tune td:first-child { text-align: left; }
-  #tune .won { color: var(--ok); font-weight: 700; }
-  #tune .press { font-size: 1.15rem; font-weight: 700; }
-  #tune kbd { font: inherit; padding: 0 .45em; border: 2px solid; border-radius: .3em; }
-  #tune .why { font-size: .8rem; opacity: .75; }
-  .scanning #tune { position: absolute; left: 50%; top: .75rem; transform: translateX(-50%); margin: 0; padding: .5rem 1.25rem; border-radius: 1rem; background: rgb(0 0 0 / .85); width: max-content; max-width: 90%; }
-  #tune .row { justify-content: center; margin-top: .6rem; }
-  #tune .main { font-weight: 700; color: #000; background: #5fd38d; border-color: #5fd38d; }
-  .scanning #tune.done { inset: 0; transform: none; width: auto; max-width: none; border-radius: 0; background: #000; display: grid; align-content: center; justify-items: center; overflow-y: auto; }
   #stop, #details-toggle { display: none; }
   .scanning #stop, .scanning #details-toggle { display: block; }
   #details-toggle[aria-expanded="true"] { border-color: currentColor; }
@@ -125,7 +109,7 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
   .sideways[data-turn="right"] { --turn: 90deg; }
   .sideways[data-turn="left"] { --turn: -90deg; }
   .scanning.sideways #receive-page { position: relative; padding: 0; }
-  .scanning.sideways #panel, .scanning.sideways #hint, .scanning.sideways #tune { position: absolute; left: 50%; top: 50%; }
+  .scanning.sideways #panel, .scanning.sideways #hint { position: absolute; left: 50%; top: 50%; }
   .scanning.sideways #panel { width: var(--wide); height: var(--tall); padding: 0; transform: translate(-50%, -50%) rotate(var(--turn)); pointer-events: none; }
   .scanning.sideways #readout { position: absolute; left: 50%; bottom: calc(var(--under) + .5rem); transform: translateX(-50%); width: max-content; max-width: 50%; padding: .4rem .9rem .5rem; border-radius: .75rem; background: rgb(0 0 0 / .7); font-size: .85rem; text-align: center; }
   .scanning.sideways #panel .row { position: absolute; right: calc(var(--side) + .5rem); top: 50%; transform: translateY(-50%); margin: 0; flex-direction: column; align-items: flex-end; pointer-events: auto; }
@@ -133,8 +117,6 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
   .scanning.sideways #cameras { max-width: 8rem; }
   .scanning.sideways progress { display: block; height: .4rem; margin-bottom: .25rem; }
   .scanning.sideways #hint { transform: translate(-50%, -50%) rotate(var(--turn)); }
-  .scanning.sideways #tune { max-width: calc(var(--wide) * .9); transform: translate(-50%, -50%) rotate(var(--turn)) translateY(calc(50% - var(--tall) / 2 + .75rem)); }
-  .scanning.sideways #tune.done { inset: auto; left: 50%; top: 50%; z-index: 1; width: var(--wide); max-width: none; height: var(--tall); padding: .5rem calc(var(--side) + 1rem); align-content: safe center; transform: translate(-50%, -50%) rotate(var(--turn)); }
 </style>
 </head>
 <body>
@@ -151,8 +133,8 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
   <h2>Send a file to a camera</h2>
   <p>Shows a file as an animated QR-like code, for another device to read with its camera.</p>
   <p>Runs entirely in your browser.<br>Files are never uploaded or stored.</p>
-  <div class="actions"><button id="choose">Choose file to send</button> <button id="optimize">Find the best speed</button></div>
-  <p class="note" id="setting" role="status">If your phone has trouble, or to go faster, start receiving on it, point it at this screen and find the best speed. It takes about 25 seconds.</p>
+  <button id="choose">Choose file to send</button>
+  <p class="note">If your phone has trouble while a file is sending, press <b>[</b> for a coarser grid or <b>-</b> to slow down.</p>
   <input id="file" type="file" hidden>
   <p id="message" role="status"></p>
   <div class="receiver">{{RECEIVER_QR}}<span>On the receiving device, scan this, or open this page and choose Receive:<br><a href="{{RECEIVER_URL}}#receive">{{RECEIVER_URL}}</a></span></div>
@@ -161,9 +143,6 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
   <main id="main"><canvas id="canvas"></canvas></main>
   <footer>
     <span id="send-status"></span>
-    <span id="tuning" hidden><b id="step"></b> Your phone will show which letter is best. Press that key here, or
-      <select id="pick" aria-label="Setting shown on the phone"><option value="">pick it</option></select>
-      <button id="cancel">Cancel <kbd>Esc</kbd></button></span>
     <span id="controls">
       <button data-key="f" id="full" title="Fits more data in each grid">Full screen <kbd>F</kbd></button>
       <button data-key=" ">Pause</button>
@@ -174,8 +153,7 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
       <span id="details"></span>
       <span>grid <button data-key="[">Coarser <kbd>[</kbd></button> <button data-key="]">Denser <kbd>]</kbd></button></span>
       <span>speed <button data-key="-">Slower <kbd>-</kbd></button> <button data-key="+">Faster <kbd>+</kbd></button></span>
-      <button data-key="r" title="Back to the grid and speed the sender started with, or the last tested. Keeps the progress made so far.">Reset <kbd>R</kbd></button>
-      <button data-key="o" title="Tries many settings while the phone finds the fastest">Optimize <kbd>O</kbd></button>
+      <button data-key="r" title="Back to the grid and speed the sender started with. Keeps the progress made so far.">Reset <kbd>R</kbd></button>
       <button id="link">Receiver link</button>
       <span>pause <kbd>Space</kbd></span>
       <span id="send-hash"></span>
@@ -204,7 +182,6 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
   <video id="video" playsinline muted hidden></video>
   <svg id="overlay" aria-hidden="true"><path id="shade"/><path id="brackets"/></svg>
   <div id="hint" role="status"></div>
-  <div id="tune" role="status" hidden></div>
 </div>
 <div id="panel" hidden>
 <div id="readout">
@@ -226,7 +203,6 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
 <script id="lib-zxing">/*{{ZXING}}*/</script>
 <script id="lib-protocol">/*{{PROTOCOL}}*/</script>
 <script id="lib-grid">/*{{GRID}}*/</script>
-<script>/*{{TUNE}}*/</script>
 <script>
 'use strict';
 const WASM = '{{WASM}}';

@@ -30,15 +30,10 @@ The site is served from the `gh-pages` branch, which holds only the built page a
 ## Getting the most speed
 
 Open the sender and choose your file. It starts with a grid of 400 columns, shown 10
-times a second, which works well on an iPhone 16 and 17. Click the grid or press `F`
-for full screen, which fits more data in each grid. The sender tries to do this by
-itself, but some browsers don't allow it after choosing a file.
-
-If your phone has trouble with that, or to look for something faster, press **Find
-the best speed**, hold the phone sideways and fill its view with the grid. The sender
-tries 25 settings, about a second each. After one round the phone shows the letter of
-the fastest: press it on the sender, then choose your file. Pressing `O` does the
-same while a file is sending. The result lasts until you close or reload the page.
+times a second, which works well on an iPhone 16 and 17. Hold the phone sideways and
+fill its view with the grid. Click the grid or press `F` for full screen, which fits
+more data in each grid. The sender tries to do this by itself, but some browsers don't
+allow it after choosing a file.
 
 The sender can't tell when the phone has the whole file, so press **Done** when it
 does. You can then send another file at the same speed.
@@ -46,9 +41,9 @@ does. You can then send another file at the same speed.
 Full screen shows only the grid, to fit as much data as possible. The keys still work:
 `Space` pauses, and `Esc` brings back the controls. Outside full screen, press `?` for
 the other controls and details. To adjust the setting yourself, press **Details** on
-the receiver to see how many bands it reads. If it reads few, press `[` for a coarser grid or `-` to slow down. If it reads them all, try `]` and
-`+`. Press `R` to go back to the standard settings, or the last tested ones. None of
-these lose the progress made so far.
+the receiver to see how many bands it reads. If it reads few, press `[` for a coarser
+grid or `-` to slow down. If it reads them all, try `]` and `+`. Press `R` to go back
+to the standard settings. None of these lose the progress made so far.
 
 Files can be up to 256 MB. The receiver checks the SHA-256 itself, and both sides
 show it.
@@ -57,7 +52,6 @@ show it.
 
 - `web/protocol.js`: the file format, packets and repair packets
 - `web/grid.js`: drawing and reading the colour grid, and error correction
-- `web/tune.js`: finding the fastest setting
 - `web/index.html`: the page, its styles, and the switch between sending and receiving
 - `web/send.js`, `web/receive.js`: the two halves of the page
 - `web/vendor/`: the QR code scanner, zxing-wasm

@@ -3,10 +3,9 @@ const MIN_COLS = 80, MAX_COLS = 480, MAX_FPS = 30;
 const canvas = $('canvas'), statusLine = $('send-status');
 const ctx = canvas.getContext('2d', { alpha: false });
 const BORDER = 3; // white cells around the grid
-let { cols, fps } = qrftTune.STANDARD;
-let base = [cols, fps]; // the standard setting or the last test's winner. Reset returns to it
-let tune = null; // while trying out settings: { step, until, before: [cols, fps] }
-let file = null; // { name, encoder } being sent. Has no name when only practising
+const STANDARD = [400, 10]; // columns and grids per second. Works well on an iPhone 16 and 17
+let [cols, fps] = STANDARD;
+let file = null; // { name, encoder } being sent
 let view = null, viewKey = '', seq = 0, paused = false, next = null, wakeLock = null;
 
 // Sizes the grid to the window, using a whole number of device pixels per cell.
@@ -31,53 +30,12 @@ function fit() {
   viewKey = key;
 }
 
-// Moves on to the next setting that fits the window once this one has had its time.
-function advance() {
-  const now = performance.now(), { SETTINGS, STEP_MS } = qrftTune;
-  if (now < tune.until) return;
-  for (let i = 0; i < SETTINGS.length; i++) {
-    tune.step = (tune.step + 1) % SETTINGS.length;
-    ({ cols, fps } = SETTINGS[tune.step]);
-    fit();
-    if (view) break;
-  }
-  tune.until = now + STEP_MS;
-  // The first setting is scored on the second round, in case the phone joined late.
-  tune.shown++;
-  $('step').textContent = tune.shown > SETTINGS.length + 2 ? 'Check your phone.' : `Testing setting ${SETTINGS[tune.step].letter} (A to ${SETTINGS.at(-1).letter}).`;
-}
-
-function startTuning() {
-  tune = { step: -1, until: 0, shown: 0, before: [cols, fps] };
-  paused = false;
-  next = null;
-  showHelp(false);
-  $('controls').hidden = true;
-  $('tuning').hidden = false;
-}
-
-// Uses the setting with this letter, or goes back to the earlier one.
-function stopTuning(letter) {
-  const chosen = qrftTune.SETTINGS.find(s => s.letter === letter);
-  if (chosen) ({ cols, fps } = chosen);
-  else [cols, fps] = tune.before;
-  tune = next = null;
-  $('controls').hidden = false;
-  $('tuning').hidden = true;
-  if (chosen) {
-    base = [cols, fps];
-    $('setting').textContent = `✓ Using the best speed for your phone: ${cols} columns, ${fps} grids per second.`;
-  }
-  if (file && !file.name) close(); // only practising, so back to choosing a file
-}
-
 function prepare() {
-  if (tune) advance();
   fit();
   if (!view) return null;
   const { lay, cell, dpr } = view, { encoder } = file;
   const packets = Array.from({ length: lay.packets }, () => encoder.packet(encoder.packetID(seq++)));
-  return { cells: qrftGrid.encode(lay, packets, tune ? qrftTune.SETTINGS[tune.step].letter : ''), lay, cell, dpr };
+  return { cells: qrftGrid.encode(lay, packets), lay, cell, dpr };
 }
 
 function draw({ cells, lay, cell, dpr }) {
@@ -109,10 +67,6 @@ function report() {
     return;
   }
   const { lay } = view;
-  if (tune) { // the footer already says which setting is being tested
-    statusLine.textContent = '';
-    return;
-  }
   const { length } = file.encoder, rate = lay.packets * (qrftGrid.PACKET - 17) * fps;
   statusLine.textContent = `${file.name} · ${size(length)} · ${paused ? 'PAUSED' : `about ${Math.ceil(length / rate)}s`}`;
   $('details').textContent = `${lay.cols}×${lay.rows} · ${fps} fps · ${size(rate)}/s`;
@@ -163,7 +117,7 @@ function begin(sending) {
   next = null;
   viewKey = '';
   showHelp(false);
-  $('send-hash').textContent = file.name ? `SHA-256 ${file.encoder.sha256}` : '';
+  $('send-hash').textContent = `SHA-256 ${file.encoder.sha256}`;
   $('picker').hidden = true;
   document.body.classList.add('sending'); // hides the toolbar, to leave more room for the grid
   $('sender').hidden = false;
@@ -172,7 +126,6 @@ function begin(sending) {
 }
 
 function close() {
-  if (tune) stopTuning();
   file = next = null;
   $('sender').hidden = true;
   $('picker').hidden = false;
@@ -213,13 +166,6 @@ function showHelp(on) {
 
 function press(key) {
   if (!file) return false;
-  if (tune) {
-    const letter = key.toUpperCase();
-    if (key !== 'Escape' && !qrftTune.SETTINGS.some(s => s.letter === letter)) return false;
-    stopTuning(letter);
-    if (file) report();
-    return true;
-  }
   if (key === '?') showHelp($('help').hidden);
   else if (key === 'Escape' && !$('help').hidden) showHelp(false);
   else if (key === ' ') paused = !paused;
@@ -227,8 +173,7 @@ function press(key) {
   else if (key === '-' || key === '_') fps = Math.max(fps - 1, 1);
   else if (key === ']') cols = Math.min(cols + 20, MAX_COLS);
   else if (key === '[') cols = Math.max(cols - 20, MIN_COLS);
-  else if (key === 'o') startTuning();
-  else if (key === 'r') [cols, fps] = base;
+  else if (key === 'r') [cols, fps] = STANDARD;
   else if (key === 'f') fullScreen(!document.fullscreenElement);
   else return false;
   if (key === '[' || key === ']' || key === 'r') next = null;
@@ -247,25 +192,12 @@ for (const button of document.querySelectorAll('[data-key]')) {
   };
 }
 $('full').hidden = !document.fullscreenEnabled; // iPhones don't have it
-for (const { letter, cols, fps } of qrftTune.SETTINGS) $('pick').append(new Option(`${letter}: ${cols} columns, ${fps} fps`, letter));
-$('pick').onchange = e => {
-  press(e.target.value);
-  e.target.value = '';
-  e.target.blur();
-};
-$('cancel').onclick = () => press('Escape');
-$('main').onclick = () => { if (!tune) fullScreen(true); };
+$('main').onclick = () => fullScreen(true);
 $('done').onclick = () => {
   close();
   fullScreen(false);
 };
 $('link').onclick = () => $('receiver').showModal();
-$('optimize').onclick = () => {
-  opening++; // a file still being prepared must not interrupt
-  begin({ name: '', encoder: new qrft.Practice() });
-  startTuning();
-  $('optimize').blur();
-};
 $('choose').onclick = () => $('file').click();
 $('file').onchange = e => {
   const [chosen] = e.target.files;
@@ -285,8 +217,6 @@ addEventListener('drop', e => {
   switchTo('send');
   if (files.length > 1) {
     if (!file) message('One file at a time. Zip them together first.', true);
-  } else if (tune && !file.name) {
-    $('step').textContent = 'Press the letter first, then add your file.';
   } else {
     close();
     open(files[0]);

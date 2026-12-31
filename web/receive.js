@@ -97,8 +97,8 @@ function workerMain() {
       ZXingWASM.prepareZXingModule({ overrides: { wasmBinary: data.wasm.buffer } });
       return;
     }
-    const { bitmap, at } = data, began = performance.now();
-    const result = { at, corners: 0, bands: 0, packets: [] };
+    const { bitmap } = data, began = performance.now();
+    const result = { corners: 0, bands: 0, packets: [] };
     try {
       const { width, height } = bitmap;
       if (canvas?.width !== width || canvas.height !== height) {
@@ -116,8 +116,6 @@ function workerMain() {
       if (grid) {
         result.grid = `${grid.lay.cols}×${grid.lay.rows}`;
         result.bands = grid.lay.packets;
-        result.cols = grid.lay.cols;
-        result.letter = grid.letter;
         result.outline = qrftGrid.outline(grid);
         result.packets = qrftGrid.decode(image, grid).map(raw => raw && qrft.parsePacket(raw)).filter(Boolean);
       }
@@ -152,8 +150,7 @@ function startWorkers() {
       if (data.error) return fail(data.error);
       tally(data);
       guide(data);
-      tuning(data);
-      receive(data.packets.filter(p => p.length)); // not practice packets
+      receive(data.packets);
     };
     idle.push(worker);
   }
@@ -285,84 +282,6 @@ function hint(w, h) {
   return '';
 }
 
-// --- Trying out settings ---
-//
-// While the sender is optimizing, scores each setting and shows the best one's
-// letter, for the person to press on the sender.
-let tuner = null, tuned = 0, best = null, practising = false, accepted = false, shown = '';
-const isTuning = () => performance.now() - tuned < 3000;
-
-function tuning({ letter, packets, at }) {
-  if (!letter) {
-    const quiet = performance.now() - tuned;
-    // The answer stays up until it is accepted, or a file arrives without letters.
-    const over = best && !accepted ? quiet > 1000 && packets.some(p => p.length) : quiet > 3000;
-    if (tuner && over) endTuning();
-    return;
-  }
-  if (!best && !isTuning()) resetTuning();
-  tuned = performance.now();
-  if (best) return; // one round decides, so the answer never changes while it is being read
-  if (!practising && packets.some(p => !p.length)) {
-    practising = true;
-    status('Testing the connection…');
-  }
-  tuner ??= new qrftTune.Tuner();
-  tuner.add(letter, packets.map(p => p.id), at);
-  best = tuner.best();
-  if (best && practising) status('Test finished.');
-  showTuning();
-}
-
-function showTuning() {
-  const html = summary();
-  if (html !== shown) $('tune').innerHTML = shown = html;
-  $('tune').className = best && !accepted ? 'done' : '';
-  $('tune').hidden = false;
-}
-
-// Progress while testing, then what won, by how much, and what to do about it.
-function summary() {
-  const again = '<button data-tune="again">Test again</button>';
-  if (!best) return `<p class="big">Testing ${tuner.tested} of ${qrftTune.SETTINGS.length} settings</p><p>Hold the phone steady</p>`;
-  if (!best.rate) return `<p class="big">Nothing readable</p><p>Move closer and hold steady</p><p class="row">${again}</p>`;
-  if (accepted) return `<p class="press">Press <kbd>${best.letter}</kbd> on the computer</p>`;
-  const all = tuner.results(), { cols, fps } = qrftTune.STANDARD;
-  const speed = s => `${size(s.rate * qrft.BLOCK)}/s`;
-  const standard = all.find(s => s.cols === cols && s.fps === fps);
-  const others = all.filter(s => s.letter !== best.letter && s !== standard).slice(0, 2);
-  const row = (s, name) => `<tr${s.letter === best.letter ? ' class="won"' : ''}><td>${s.letter}${name && ` (${name})`}</td><td>${s.cols} columns</td><td>${s.fps} fps</td><td>${speed(s)}</td></tr>`;
-  const times = best.rate / standard.rate;
-  const gain = best.letter === standard.letter ? 'the standard setting is already the best'
-    : times >= 1.05 && times < Infinity ? `${times.toFixed(1)}× the standard speed` : `the best of the ${qrftTune.SETTINGS.length} settings`;
-  return `<p class="big">Setting ${best.letter} is best</p><p>${speed(best)}, ${gain}</p>` +
-    `<table>${row(best, '')}${others.map(s => row(s, '')).join('')}${best.letter === standard.letter ? '' : row(standard, 'standard')}</table>` +
-    `${all[0].rate > best.rate ? '<p class="why">Speeds within 5% are too close to call</p>' : ''}` +
-    `<p class="press">1. Press <kbd>${best.letter}</kbd> on the computer</p>` +
-    `<p class="row"><button data-tune="accept" class="main">2. Start receiving</button>${again}</p>`;
-}
-
-$('tune').onclick = e => {
-  const choice = e.target.dataset.tune;
-  if (choice === 'again') resetTuning();
-  if (choice !== 'accept') return;
-  accepted = true;
-  // If the computer is still testing, keep the letter on screen until it stops.
-  if (running && isTuning()) showTuning();
-  else endTuning();
-};
-
-function endTuning() {
-  if (practising) status(best?.rate ? 'Ready. Choose a file on the computer.' : 'Looking for the grid…');
-  resetTuning();
-}
-
-function resetTuning() {
-  tuner = best = null;
-  practising = accepted = false;
-  $('tune').hidden = true;
-}
-
 const nextFrame = () => new Promise(r =>
   video.requestVideoFrameCallback ? video.requestVideoFrameCallback(r) : requestAnimationFrame(r));
 
@@ -376,8 +295,8 @@ async function scan(mine) {
     const worker = idle.pop();
     if (!worker) continue;
     try {
-      const at = performance.now(), bitmap = await createImageBitmap(video);
-      worker.postMessage({ bitmap, at }, [bitmap]);
+      const bitmap = await createImageBitmap(video);
+      worker.postMessage({ bitmap }, [bitmap]);
     } catch {
       idle.push(worker); // no frame available yet
     }
@@ -406,12 +325,6 @@ async function receive(packets) {
   status(`${size(got)} of ${size(decoder.length)}${pace}`);
   if (!decoder.done) return;
 
-  // A small file can finish before the test does. Let the test finish too.
-  while (running && isTuning() && !best) {
-    status('File received. Finishing the test…');
-    await new Promise(r => setTimeout(r, 200));
-  }
-  if (!best) resetTuning(); // otherwise leave the answer on screen
   stopCamera();
   status('Rebuilding file…');
   await new Promise(r => setTimeout(r, 50)); // let the status paint
@@ -436,7 +349,6 @@ async function receive(packets) {
 // Keeps the progress made so far, in case the same file is received again.
 function stop() {
   stopCamera();
-  resetTuning();
   status('Camera stopped.');
   $('start').hidden = false;
 }
@@ -457,7 +369,6 @@ $('cameras').onchange = e => { if (running) startCamera(e.target.value); };
 $('again').onclick = () => {
   if (fileURL) URL.revokeObjectURL(fileURL);
   fileURL = decoder = null;
-  resetTuning();
   $('progress').value = 0;
   for (const id of ['again', 'save', 'hash', 'quality']) $(id).hidden = true;
   startCamera($('cameras').value);

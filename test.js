@@ -6,7 +6,6 @@ const { execFileSync } = require('child_process');
 const { RECEIVER_URL, buildPages } = require('./build.js');
 require('./web/protocol.js');
 require('./web/grid.js');
-require('./web/tune.js');
 const { PACKET, layout, encode, decode, qrCode, rsEncode, rsDecode } = qrftGrid;
 
 let seed = 1; // reproducible randomness
@@ -98,7 +97,7 @@ function testPages() {
     const ids = [...page.matchAll(/<[^<>]*\sid="([^"]+)"/g)].map(m => m[1]);
     assert.equal(new Set(ids).size, ids.length, `${name} uses an id twice`);
     const scripts = [...page.matchAll(/<script[^>]*>([^]*?)<\/script>/g)];
-    assert(name === 'send.html' || scripts.length >= 7, `${name} is missing scripts`);
+    assert(name === 'send.html' || scripts.length >= 6, `${name} is missing scripts`);
     for (const [, code] of scripts) new vm.Script(code, { filename: name });
   }
 }
@@ -133,58 +132,6 @@ function testSpeed() {
   const node = timeReading(() => performance.now());
   console.log(`reading a grid: ${safari.toFixed(0)} ms in Safari's engine, ${node.toFixed(0)} ms in Node`);
   assert(safari < node * 2, "reading a grid is slow in Safari's engine, so it will be on iPhones");
-}
-
-// Simulates a receiver watching the sender try each setting.
-function testTuning() {
-  const { STANDARD, SETTINGS, STEP_MS, Tuner } = qrftTune;
-  assert(SETTINGS.some(s => s.cols === STANDARD.cols && s.fps === STANDARD.fps), 'the standard setting is never tested');
-  assert.equal(new Set(SETTINGS.map(s => `${s.cols} ${s.fps}`)).size, SETTINGS.length);
-  assert(SETTINGS.every(s => /^[A-Z]$/.test(s.letter)));
-  // Packets read per visit: 320 columns at 15 fps is best, over 360 is unreadable.
-  const yields = s => s.cols > 360 ? 0 : s.cols === 320 && s.fps === 15 ? 200 : 100;
-  function watch(tuner, from, steps, at) {
-    let id = from * 1000;
-    for (let i = from; i < from + steps; i++, at += STEP_MS) {
-      const s = SETTINGS[i % SETTINGS.length], n = yields(s);
-      if (!n) continue;
-      const ids = Array.from({ length: n }, () => id++);
-      tuner.add(s.letter, ids, at + 100);
-      tuner.add(s.letter, ids, at + 900); // repeats must not count
-    }
-    return at;
-  }
-  const tuner = new Tuner();
-  watch(tuner, 5, 20, 0);
-  assert.equal(tuner.best(), null, 'too early to say');
-  watch(tuner, 25, 12, 20 * STEP_MS);
-  const best = tuner.best();
-  assert.deepEqual([best.cols, best.fps, best.rate], [320, 15, 200]);
-  assert.deepEqual(tuner.results().map(s => s.rate).slice(0, 2), [200, 100]);
-  // A near-tie goes to the coarser grid.
-  const at = SETTINGS.findIndex(s => s.cols === 280 && s.fps === 10), { visits: n } = tuner.scores[at];
-  tuner.scores[at].packets = 192 * n;
-  assert.equal(tuner.best().letter, SETTINGS[at].letter);
-  tuner.scores[at].packets = 100 * n;
-  // Looking away must not count against the settings missed.
-  const visits = () => tuner.scores.reduce((sum, s) => sum + s.visits, 0);
-  const had = visits();
-  watch(tuner, 44, 1, 60 * STEP_MS);
-  assert(visits() - had <= 2);
-  // A late frame belongs to the setting it shows.
-  const late = new Tuner();
-  late.add('A', [1], 0);
-  late.add('B', [2], 1000);
-  late.add('C', [3], 2000);
-  late.add('B', [4], 1900);
-  late.add('D', [5], 3000);
-  assert.deepEqual(late.scores[1], { visits: 1, packets: 2 });
-}
-
-function testPractice() {
-  const practice = new qrft.Practice(), raw = practice.packet(practice.packetID(7));
-  const { length, id } = qrft.parsePacket(raw);
-  assert.deepEqual([raw.length, length, id], [PACKET, 0, 7]);
 }
 
 // Every block must be sent once before any repair, and no packet sent twice.
@@ -231,8 +178,6 @@ async function testTransfer({ label, data, start = 0, loss = 0, corrupt = 0, ban
   testReedSolomon();
   testGrid();
   testSpeed();
-  testTuning();
-  testPractice();
   testOrder();
   await testCodes();
   testPages();
