@@ -78,8 +78,8 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
   #begin { width: 100%; max-width: 20rem; padding: .85rem; margin: .25rem 0 .75rem; font-weight: 600; color: Canvas; background: CanvasText; border-color: CanvasText; }
   .row { align-items: center; display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
 
-  /* While scanning, the camera fills the window beside or above the status
-     panel. Nothing covers the picture except the guide and a short hint. */
+  /* While scanning, the camera fills the window above the status panel.
+     Upright, nothing covers the picture except the guide and a short hint. */
   #stage { position: relative; }
   #overlay, #hint { display: none; }
   .scanning { color: #fff; background: #000; overflow: hidden; color-scheme: dark; }
@@ -109,16 +109,32 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
   #tune .row { justify-content: center; margin-top: .6rem; }
   #tune .main { font-weight: 700; color: #000; background: #5fd38d; border-color: #5fd38d; }
   .scanning #tune.done { inset: 0; transform: none; width: auto; max-width: none; border-radius: 0; background: #000; display: grid; align-content: center; justify-items: center; overflow-y: auto; }
-  #stop { display: none; }
-  .scanning #stop { display: block; }
+  #stop, #details-toggle { display: none; }
+  .scanning #stop, .scanning #details-toggle { display: block; }
+  #details-toggle[aria-expanded="true"] { border-color: currentColor; }
   .scanning #panel { padding: .75rem; }
   .scanning progress { margin: 0; height: .5rem; }
   .scanning #status { margin: 0; }
   .scanning #quality { margin: .25rem 0 0; font-size: .75rem; line-height: 1.35; opacity: .8; }
-  @media (orientation: landscape) {
-    .scanning #receive-page { flex-direction: row; }
-    .scanning #panel { width: 11rem; overflow-y: auto; }
-  }
+
+  /* Sideways, the camera fills the window and the status sits between
+     the grid's lower corners, which have to stay visible for aiming. If the page doesn't turn with the phone (portrait lock), receive.js sets
+     data-turn, which turns everything but the camera instead. */
+  .sideways { --wide: 100vw; --tall: 100dvh; --turn: 0deg; --side: max(env(safe-area-inset-left), env(safe-area-inset-right)); --under: env(safe-area-inset-bottom); }
+  .sideways[data-turn] { --wide: 100dvh; --tall: 100vw; --side: max(env(safe-area-inset-top), env(safe-area-inset-bottom)); --under: env(safe-area-inset-left); }
+  .sideways[data-turn="right"] { --turn: 90deg; }
+  .sideways[data-turn="left"] { --turn: -90deg; }
+  .scanning.sideways #receive-page { position: relative; padding: 0; }
+  .scanning.sideways #panel, .scanning.sideways #hint, .scanning.sideways #tune { position: absolute; left: 50%; top: 50%; }
+  .scanning.sideways #panel { width: var(--wide); height: var(--tall); padding: 0; transform: translate(-50%, -50%) rotate(var(--turn)); pointer-events: none; }
+  .scanning.sideways #readout { position: absolute; left: 50%; bottom: calc(var(--under) + .5rem); transform: translateX(-50%); width: max-content; max-width: 50%; padding: .4rem .9rem .5rem; border-radius: .75rem; background: rgb(0 0 0 / .7); font-size: .85rem; text-align: center; }
+  .scanning.sideways #panel .row { position: absolute; right: calc(var(--side) + .5rem); top: 50%; transform: translateY(-50%); margin: 0; flex-direction: column; align-items: flex-end; pointer-events: auto; }
+  .scanning.sideways #panel .row > * { padding: .4rem .8rem; font-size: .85rem; background: rgb(0 0 0 / .7); }
+  .scanning.sideways #cameras { max-width: 8rem; }
+  .scanning.sideways progress { display: block; height: .4rem; margin-bottom: .25rem; }
+  .scanning.sideways #hint { transform: translate(-50%, -50%) rotate(var(--turn)); }
+  .scanning.sideways #tune { max-width: calc(var(--wide) * .9); transform: translate(-50%, -50%) rotate(var(--turn)) translateY(calc(50% - var(--tall) / 2 + .75rem)); }
+  .scanning.sideways #tune.done { inset: auto; left: 50%; top: 50%; z-index: 1; width: var(--wide); max-width: none; height: var(--tall); padding: .5rem calc(var(--side) + 1rem); align-content: safe center; transform: translate(-50%, -50%) rotate(var(--turn)); }
 </style>
 </head>
 <body>
@@ -191,12 +207,15 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
   <div id="tune" role="status" hidden></div>
 </div>
 <div id="panel" hidden>
+<div id="readout">
 <progress id="progress" value="0" max="1"></progress>
 <p id="status" role="status">Starting…</p>
 <p id="quality" hidden></p>
 <p id="hash" hidden></p>
+</div>
 <div class="row">
   <button id="stop">Stop</button>
+  <button id="details-toggle" aria-expanded="false" aria-controls="quality">Details</button>
   <button id="start" hidden>Start camera</button>
   <a id="save" class="button" hidden>Save file</a>
   <button id="again" hidden>Receive another</button>

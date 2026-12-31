@@ -45,8 +45,8 @@ does. You can then send another file at the same speed.
 
 Full screen shows only the grid, to fit as much data as possible. The keys still work:
 `Space` pauses, and `Esc` brings back the controls. Outside full screen, press `?` for
-the other controls and details. To adjust the setting yourself: if the receiver reads
-few bands, press `[` for a coarser grid or `-` to slow down. If it reads them all, try `]` and
+the other controls and details. To adjust the setting yourself, press **Details** on
+the receiver to see how many bands it reads. If it reads few, press `[` for a coarser grid or `-` to slow down. If it reads them all, try `]` and
 `+`. Press `R` to go back to the standard settings, or the last tested ones. None of
 these lose the progress made so far.
 

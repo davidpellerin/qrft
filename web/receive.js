@@ -165,7 +165,7 @@ function fail(message) {
 }
 
 // Counts over the last second, to show where frames get lost.
-let stats;
+let stats, detailed = false;
 function resetStats() {
   stats = { since: performance.now(), camera: 0, decoded: 0, located: 0, read: 0, bands: 0, ms: 0, stages: [0, 0, 0], corners: 0, grid: '' };
 }
@@ -192,7 +192,7 @@ function showStats() {
   ];
   if (s.bands) parts.push(`bands read ${Math.round(100 * s.read / s.bands)}%`);
   $('quality').textContent = parts.join(' · ');
-  $('quality').hidden = false;
+  $('quality').hidden = !detailed;
   resetStats();
 }
 
@@ -205,6 +205,26 @@ let aim;
 function resetGuide() {
   aim = { size: '', drawn: 0, hinted: performance.now(), lost: 0, frames: 0, corners: 0, found: 0, bands: 0, read: 0, last: null };
   $('hint').textContent = '';
+  turn('');
+}
+
+// Lays the page out for how the phone is held. With portrait lock on, the page
+// stays upright when the phone is turned, but the grid then appears on its side.
+const landscape = matchMedia('(orientation: landscape)');
+let turned = '';
+function turn(way) {
+  turned = landscape.matches ? '' : way;
+  if (turned) document.body.dataset.turn = turned;
+  else delete document.body.dataset.turn;
+  document.body.classList.toggle('sideways', landscape.matches || turned !== '');
+}
+landscape.addEventListener('change', () => turn(''));
+
+// Which way the grid's top edge points in the picture. In between, nothing changes.
+function gridTurn([a, b]) {
+  const x = b[0] - a[0], y = b[1] - a[1];
+  if (Math.abs(y) > 2 * Math.abs(x)) return y > 0 ? 'right' : 'left';
+  return Math.abs(x) > 2 * Math.abs(y) ? '' : turned;
 }
 
 function guide(r) {
@@ -221,6 +241,7 @@ function guide(r) {
     aim.lost++;
   }
   if (now - aim.hinted >= HINT_MS) {
+    if (aim.found) turn(gridTurn(aim.last.outline));
     $('hint').textContent = hint(w, h);
     $('overlay').setAttribute('class', !aim.found ? '' : aim.read / aim.bands >= 0.4 ? 'good' : 'weak');
     Object.assign(aim, { hinted: now, frames: 0, corners: 0, found: 0, bands: 0, read: 0 });
@@ -231,6 +252,7 @@ function guide(r) {
     aim.size = `${w} ${h}`;
     $('overlay').setAttribute('viewBox', `0 0 ${w} ${h}`);
     aim.last = r.outline ? r : null;
+    if (!aim.last) aim.found = 0; // the hint needs a position
   }
   // Keep the last position through a few unreadable frames, to avoid flicker.
   if (r.outline) drawGuide(r.outline, w, h);
@@ -420,6 +442,11 @@ function stop() {
 }
 
 $('stop').onclick = stop;
+$('details-toggle').onclick = () => {
+  detailed = !detailed;
+  $('details-toggle').setAttribute('aria-expanded', detailed);
+  $('quality').hidden = !detailed || !$('quality').textContent;
+};
 $('start').onclick = () => startCamera();
 $('begin').onclick = () => {
   $('intro').hidden = true;
