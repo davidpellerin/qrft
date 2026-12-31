@@ -5,10 +5,6 @@ const fs = require('fs');
 const path = require('path');
 const { createHash } = require('crypto');
 
-// Where the page is published. The sender shows this for the receiving device. If it changes,
-// web/receiver-qr.svg has to be redrawn (the tests check that they match).
-const RECEIVER_URL = 'https://qrft-95a86702b36a.s3.us-east-1.amazonaws.com/index.html';
-
 const read = (name, encoding = 'utf8') => fs.readFileSync(path.join(__dirname, 'web', name), encoding);
 
 function fill(template, values) {
@@ -24,15 +20,13 @@ function buildPages() {
     ZXING: read('vendor/zxing-reader.js'),
     WASM: read('vendor/zxing_reader.wasm', 'base64'),
     LICENSE: read('vendor/LICENSE-zxing-wasm'),
-    RECEIVER_URL,
-    RECEIVER_QR: read('receiver-qr.svg').trim(),
   });
   // A short code that changes whenever the page does.
   const version = createHash('sha256').update(page).digest('hex').slice(0, 6);
   return { 'index.html': page.replace('{{VERSION}}', version), 'send.html': read('send.html') };
 }
 
-module.exports = { RECEIVER_URL, buildPages };
+module.exports = { buildPages };
 
 if (require.main === module) {
   const dist = path.join(__dirname, 'dist');

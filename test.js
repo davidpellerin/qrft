@@ -3,7 +3,7 @@ const assert = require('assert');
 const fs = require('fs');
 const vm = require('vm');
 const { execFileSync } = require('child_process');
-const { RECEIVER_URL, buildPages } = require('./build.js');
+const { buildPages } = require('./build.js');
 require('./web/protocol.js');
 require('./web/grid.js');
 const { PACKET, layout, encode, decode, qrCode, rsEncode, rsDecode } = qrftGrid;
@@ -83,11 +83,6 @@ async function testCodes() {
     const code = qrCode(text);
     assert.equal(await scan((x, y) => code[y * 21 + x], 21), text);
   }
-  // The sender's code for the receiving device is a drawing, so check what it says.
-  const svg = fs.readFileSync(`${__dirname}/web/receiver-qr.svg`, 'utf8');
-  const cells = new Set([...svg.matchAll(/M(\d+) (\d+)h1v1h-1z/g)].map(m => `${m[1] - 4},${m[2] - 4}`));
-  const modules = /viewBox="0 0 (\d+)/.exec(svg)[1] - 8;
-  assert.equal(await scan((x, y) => cells.has(`${x},${y}`), modules), RECEIVER_URL);
 }
 
 // The pages are assembled from templates, so check the result still parses.

@@ -182,7 +182,7 @@ function press(key) {
 }
 
 addEventListener('keydown', e => {
-  if (e.metaKey || e.ctrlKey || e.altKey || $('receiver').open) return;
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
   if (press(e.key)) e.preventDefault();
 });
 for (const button of document.querySelectorAll('[data-key]')) {
@@ -197,7 +197,6 @@ $('done').onclick = () => {
   close();
   fullScreen(false);
 };
-$('link').onclick = () => $('receiver').showModal();
 $('choose').onclick = () => $('file').click();
 $('file').onchange = e => {
   const [chosen] = e.target.files;

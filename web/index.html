@@ -10,40 +10,42 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
 <title>qrft</title>
 <link rel="icon" href="data:,">
 <style>
-  :root { color-scheme: light dark; --line: light-dark(#ccc, #444); --ok: light-dark(#14783c, #5fd38d); --bad: light-dark(#b3261e, #ff8a80); }
+  :root { color-scheme: light dark; --bg: light-dark(#f7f7f8, #0a0a0a); --card: light-dark(#fff, #171717); --raised: light-dark(#ececef, #262626); --line: light-dark(#dcdce0, #2c2c2c); --dim: light-dark(#63636b, #9a9aa2); --accent: #2b5df5; --ok: light-dark(#14783c, #5fd38d); --bad: light-dark(#b3261e, #ff8a80); }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
-  body { font: 16px/1.5 system-ui, sans-serif; margin: 0; min-height: 100dvh; display: flex; flex-direction: column; }
-  button, select, a.button { font: inherit; padding: .5rem 1rem; border: 1px solid var(--line); border-radius: 6px; background: none; color: inherit; text-decoration: none; max-width: 100%; }
+  body { color: light-dark(#18181b, #f4f4f5); background: var(--bg); font: 16px/1.5 system-ui, sans-serif; margin: 0; min-height: 100dvh; display: flex; flex-direction: column; }
+  button, select, a.button { font: inherit; padding: .5rem 1rem; border: 1px solid var(--line); border-radius: 8px; background: none; color: inherit; text-decoration: none; max-width: 100%; }
   button { cursor: pointer; }
   button:hover { border-color: currentColor; }
+  .primary, a.primary { display: inline-flex; align-items: center; justify-content: center; padding: .75rem 1.5rem; font-weight: 600; color: #fff; background: var(--accent); border-color: transparent; }
+  .primary:hover { background: #1f4fe0; border-color: transparent; }
+  .icon { width: 1.25em; height: 1.25em; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
+  .dim { color: var(--dim); }
   :focus-visible { outline: 2px solid light-dark(#1a5fd0, #8ab4f8); outline-offset: 2px; }
 
   /* The toolbar makes way for the grid while sending, and the camera while receiving. */
-  #bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: .75rem; padding: calc(env(safe-area-inset-top) + .5rem) calc(env(safe-area-inset-right) + 1rem) .5rem calc(env(safe-area-inset-left) + 1rem); border-bottom: 1px solid var(--line); }
+  #bar { display: flex; justify-content: space-between; align-items: center; gap: .75rem; background: var(--card); padding: calc(env(safe-area-inset-top) + .5rem) calc(env(safe-area-inset-right) + 1rem) .5rem calc(env(safe-area-inset-left) + 1rem); border-bottom: 1px solid var(--line); }
   .sending #bar, .scanning #bar { display: none; }
-  #bar h1 { font: 600 1.1rem ui-monospace, monospace; margin: 0; }
-  #bar small { justify-self: end; font: .75rem ui-monospace, monospace; opacity: .6; }
-  #bar nav { display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: light-dark(#ececef, #2a2a2d); }
-  #bar a { display: flex; align-items: center; gap: .4rem; padding: .35rem 1rem; border-radius: 7px; color: inherit; font-weight: 500; text-decoration: none; }
-  #bar a[aria-current] { background: light-dark(#fff, #55555a); box-shadow: 0 1px 3px rgb(0 0 0 / .2); }
-  #bar svg { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  #bar h1 { display: flex; align-items: center; gap: .6rem; font-size: 1.2rem; font-weight: 700; letter-spacing: -.02em; margin: 0; }
+  #bar h1 svg { width: 2rem; height: 2rem; }
+  #bar nav { display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--raised); }
+  #bar a { display: flex; align-items: center; gap: .4rem; padding: .35rem .9rem; border-radius: 7px; color: var(--dim); font-weight: 500; text-decoration: none; }
+  #bar a[aria-current] { color: inherit; background: light-dark(#fff, #404040); box-shadow: 0 1px 3px rgb(0 0 0 / .2); }
+  @media (max-width: 30rem) { #bar nav svg { display: none; } #bar a { padding: .35rem .7rem; } }
+  @media (max-width: 22rem) { #bar a { padding: .35rem .5rem; } }
 
   /* --- Sending --- */
   #send-page { flex: 1; display: flex; flex-direction: column; }
-  #picker { flex: 1; padding: 1.5rem; display: grid; place-content: center; justify-items: center; gap: 1rem; text-align: center; }
-  #picker.over { background: light-dark(#e8f0fe, #1c2a44); }
-  #picker h2 { font-size: 1.6rem; line-height: 1.25; margin: 0; text-wrap: balance; }
-  #picker p { margin: 0; max-width: 26rem; text-wrap: balance; }
-  #picker .note { font-size: .9rem; opacity: .75; }
-  #choose { padding: .7rem 1.6rem; font-weight: 600; color: Canvas; background: CanvasText; border-color: CanvasText; }
-  .receiver { display: grid; justify-items: center; gap: .4rem; font-size: .9rem; text-align: center; }
-  .receiver svg { width: 9rem; height: 9rem; }
-  .receiver a { color: inherit; overflow-wrap: anywhere; }
-  dialog { border: 0; padding: 1.5rem; }
-  dialog .receiver svg { width: min(16rem, 60vmin); height: min(16rem, 60vmin); }
-  dialog::backdrop { background: #fff; } /* hides the grid, so cameras see one code */
-  dialog form { margin-top: 1rem; text-align: center; }
+  #picker { width: 100%; max-width: 41rem; margin: 0 auto; padding: clamp(1rem, 6vh, 3rem) 1rem; display: grid; justify-items: center; gap: 1rem; text-align: center; }
+  #choose { width: 100%; padding: 2.5rem 1.5rem; display: grid; justify-items: center; gap: .35rem; }
+  #choose:hover { border-color: light-dark(#a9a9b2, #55555a); }
+  .over #choose { border-color: var(--accent); background: light-dark(#eaf0ff, #131c33); }
+  #choose .icon { width: 4rem; height: 4rem; padding: 1.1rem; margin-bottom: .75rem; border-radius: 50%; color: var(--dim); background: var(--raised); }
+  #choose b { font-size: 1.15rem; font-weight: 600; }
+  @media (pointer: coarse) { .drop { display: none; } #choose .dim::first-letter { text-transform: uppercase; } }
+  #message { margin: 0; overflow-wrap: anywhere; }
+  #message:empty { display: none; }
   #message.bad { color: var(--bad); }
 
   .sending { color: #111; background: #fff; overflow: hidden; color-scheme: light; }
@@ -61,20 +63,35 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
   #send-hash { overflow-wrap: anywhere; }
 
   /* --- Receiving --- */
-  #receive-page { width: 100%; max-width: 44rem; margin: 0 auto; padding: 1rem; }
+  #receive-page { width: 100%; max-width: 30rem; margin: 0 auto; padding: clamp(1rem, 6vh, 3rem) 1rem; }
   video { display: block; width: 100%; max-height: 65vh; background: #000; border-radius: 6px; }
   progress { width: 100%; height: .75rem; margin-top: 1rem; accent-color: var(--ok); }
   #status { margin: .5rem 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
   #status.ok { color: var(--ok); } #status.bad { color: var(--bad); }
   #quality { margin: .5rem 0; font-variant-numeric: tabular-nums; }
   #hash { font: .9rem ui-monospace, monospace; overflow-wrap: anywhere; }
-  #intro h2 { font-size: 1.6rem; line-height: 1.25; margin: 1.25rem 0 .5rem; text-wrap: balance; }
-  #intro p { margin: .5rem 0; }
-  #intro ol { margin: 1.25rem 0; padding-left: 1.5rem; }
-  #intro li { margin: .4rem 0; }
-  #intro .note { font-size: .9rem; opacity: .75; }
-  #begin { width: 100%; max-width: 20rem; padding: .85rem; margin: .25rem 0 .75rem; font-weight: 600; color: Canvas; background: CanvasText; border-color: CanvasText; }
+  #intro { display: grid; justify-items: center; gap: 1.25rem; text-align: center; }
+  #intro p { margin: 0; }
+  #viewfinder { width: 100%; aspect-ratio: 4 / 3; max-height: 55vh; display: grid; place-items: center; color: light-dark(#b4b4bc, #4a4a4a); }
+  #viewfinder .icon { width: 3.5rem; height: 3.5rem; }
+  body:not(.scanning) #panel { padding: 1.25rem; text-align: center; background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
+  body:not(.scanning) #progress { margin-top: 0; }
+  body:not(.scanning) #panel .row { justify-content: center; }
   .row { align-items: center; display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
+
+  /* --- About --- */
+  #about-page { width: 100%; max-width: 41rem; margin: 0 auto; padding: clamp(1rem, 6vh, 3rem) 1rem; }
+  #about-page > p { margin: 0 0 1.25rem; }
+  #about-page details { padding: 0 1.1rem; }
+  #about-page details + details { margin-top: .5rem; }
+  #about-page summary { padding: .8rem 0; font-weight: 600; cursor: pointer; }
+  #about-page details > :last-child { margin-bottom: 1rem; }
+  #about-page details > p { margin: 0 0 .6rem; }
+  #about-page ol { margin: 0; padding-left: 1.4rem; }
+  #about-page li + li { margin-top: .3rem; }
+  #about-page a { color: inherit; }
+  #about-page footer { padding: 1.25rem 0 0; font: inherit; font-size: .85rem; justify-content: center; }
+  kbd { font: .85em ui-monospace, monospace; padding: .1em .4em; border-radius: 4px; background: var(--raised); }
 
   /* While scanning, the camera fills the window above the status panel.
      Upright, nothing covers the picture except the guide and a short hint. */
@@ -121,23 +138,22 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
 </head>
 <body>
 <header id="bar">
-  <h1>qrft</h1>
-  <nav aria-label="Send or receive">
-    <a href="#send"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M4 7l4-4 4 4"/></svg>Send</a>
-    <a href="#receive"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M4 9l4 4 4-4"/></svg>Receive</a>
+  <h1><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#fff"/><rect x=".5" y=".5" width="31" height="31" rx="6.5" fill="none" stroke="#000" stroke-opacity=".15"/><path fill="none" stroke="#111" stroke-width="2.5" d="M7.25 7.25h6.5v6.5h-6.5zM18.25 7.25h6.5v6.5h-6.5zM7.25 18.25h6.5v6.5h-6.5z"/><path fill="#e5342b" d="M17 17h4.5v4.5H17z"/><path fill="#2b5df5" d="M21.5 21.5H26V26h-4.5z"/><path fill="#12a150" d="M21.5 17H26v4.5h-4.5z"/><path fill="#f2b705" d="M17 21.5h4.5V26H17z"/></svg>qrft</h1>
+  <nav aria-label="Pages">
+    <a href="#send"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M4 7l4-4 4 4"/></svg>Send</a>
+    <a href="#receive"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M4 9l4 4 4-4"/></svg>Receive</a>
+    <a href="#about"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><path d="M8 7.5V11M8 5v.01"/></svg>About</a>
   </nav>
-  <small title="Version">{{VERSION}}</small>
 </header>
 <div id="send-page" hidden>
 <section id="picker">
-  <h2>Send a file to a camera</h2>
-  <p>Shows a file as an animated QR-like code, for another device to read with its camera.</p>
-  <p>Runs entirely in your browser.<br>Files are never uploaded or stored.</p>
-  <button id="choose">Choose file to send</button>
-  <p class="note">If your phone has trouble while a file is sending, press <b>[</b> for a coarser grid or <b>-</b> to slow down.</p>
+  <button id="choose" class="card">
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M12 17v-6M9.5 13.5 12 11l2.5 2.5"/></svg>
+    <b>Choose a file to send</b>
+    <span class="dim"><span class="drop">or drop it here, </span>up to 256 MB</span>
+  </button>
   <input id="file" type="file" hidden>
   <p id="message" role="status"></p>
-  <div class="receiver">{{RECEIVER_QR}}<span>On the receiving device, scan this, or open this page and choose Receive:<br><a href="{{RECEIVER_URL}}#receive">{{RECEIVER_URL}}</a></span></div>
 </section>
 <section id="sender" hidden>
   <main id="main"><canvas id="canvas"></canvas></main>
@@ -154,29 +170,17 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
       <span>grid <button data-key="[">Coarser <kbd>[</kbd></button> <button data-key="]">Denser <kbd>]</kbd></button></span>
       <span>speed <button data-key="-">Slower <kbd>-</kbd></button> <button data-key="+">Faster <kbd>+</kbd></button></span>
       <button data-key="r" title="Back to the grid and speed the sender started with. Keeps the progress made so far.">Reset <kbd>R</kbd></button>
-      <button id="link">Receiver link</button>
       <span>pause <kbd>Space</kbd></span>
       <span id="send-hash"></span>
     </div>
   </footer>
 </section>
-<dialog id="receiver">
-  <div class="receiver">{{RECEIVER_QR}}<span>On the receiving device, scan this, or open this page and choose Receive:<br><a href="{{RECEIVER_URL}}#receive">{{RECEIVER_URL}}</a></span></div>
-  <form method="dialog"><button>Back to sending</button></form>
-</dialog>
 </div>
 <div id="receive-page" hidden>
 <section id="intro">
-  <h2>Receive a file with your camera</h2>
-  <p>A computer shows a file as an animated QR-like code. This page reads it and rebuilds the file here.</p>
-  <ol>
-    <li>On the computer, open this page, choose <b>Send</b> and pick a file.</li>
-    <li>Tap <b>Start camera</b> and allow access.</li>
-    <li>Turn your phone sideways and fit all four corners of the code in view.</li>
-    <li>Hold steady until it finishes, then save the file.</li>
-  </ol>
-  <button id="begin">Start camera</button>
-  <p class="note">Runs entirely in your browser. The file and the camera picture never leave this device.</p>
+  <div id="viewfinder" class="card"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3.5L9 4.5h6L16.5 7H20a1.5 1.5 0 0 1 1.5 1.5v10A1.5 1.5 0 0 1 20 20H4a1.5 1.5 0 0 1-1.5-1.5v-10A1.5 1.5 0 0 1 4 7z"/><circle cx="12" cy="13" r="3.5"/></svg></div>
+  <p class="dim">Point your camera at the sending screen</p>
+  <button id="begin" class="primary">Start camera</button>
 </section>
 <div id="stage">
   <video id="video" playsinline muted hidden></video>
@@ -193,12 +197,43 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
 <div class="row">
   <button id="stop">Stop</button>
   <button id="details-toggle" aria-expanded="false" aria-controls="quality">Details</button>
-  <button id="start" hidden>Start camera</button>
-  <a id="save" class="button" hidden>Save file</a>
+  <button id="start" class="primary" hidden>Start camera</button>
+  <a id="save" class="button primary" hidden>Save file</a>
   <button id="again" hidden>Receive another</button>
   <select id="cameras" aria-label="Camera" hidden></select>
 </div>
 </div>
+</div>
+<div id="about-page" hidden>
+  <p>qrft sends a file from a screen to a camera. One device shows the file as an animated QR-like code, and the other reads it and rebuilds the file.</p>
+  <details class="card" open>
+    <summary>How do I use it?</summary>
+    <ol>
+      <li>On the sending device, choose <b>Send</b> and pick a file.</li>
+      <li>On the receiving device, open this page, choose <b>Receive</b>, tap <b>Start camera</b> and allow access.</li>
+      <li>Turn the phone sideways and fit all four corners of the code in view.</li>
+      <li>Hold steady until it finishes, then save the file.</li>
+      <li>Press <b>Done</b> on the sender. It can't tell when the file has arrived.</li>
+    </ol>
+  </details>
+  <details class="card">
+    <summary>Is it private?</summary>
+    <p>It runs entirely in your browser. Files are never uploaded, and the camera picture never leaves the device. But anyone who can film the sending screen can read the file too.</p>
+  </details>
+  <details class="card">
+    <summary>What if it's slow or gets stuck?</summary>
+    <p>Fill the camera's view with the code, and use full screen on the sender. If it still struggles, press <kbd>[</kbd> on the sender for a coarser grid or <kbd>-</kbd> to slow down. If it's going well, <kbd>]</kbd> and <kbd>+</kbd> do the opposite.</p>
+    <p>Changing these keeps the progress made so far. <b>Details</b> on the receiver shows how much of each grid it reads.</p>
+  </details>
+  <details class="card">
+    <summary>What are the sender's keyboard shortcuts?</summary>
+    <p><kbd>F</kbd> full screen · <kbd>Space</kbd> pause · <kbd>[</kbd> <kbd>]</kbd> coarser or denser · <kbd>-</kbd> <kbd>+</kbd> slower or faster · <kbd>R</kbd> reset · <kbd>?</kbd> controls and details</p>
+  </details>
+  <details class="card">
+    <summary>How do I know the file arrived intact?</summary>
+    <p>The receiver checks the file's SHA-256 checksum before offering to save it. Both devices show the checksum, so you can compare them.</p>
+  </details>
+  <footer class="dim"><a href="https://github.com/davidpellerin/qrft">Source code</a><span>Version {{VERSION}}</span></footer>
 </div>
 <script id="lib-zxing">/*{{ZXING}}*/</script>
 <script id="lib-protocol">/*{{PROTOCOL}}*/</script>
@@ -212,24 +247,25 @@ function size(n) {
   return n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1048576).toFixed(1)} MB`;
 }
 
-// --- Choosing between sending and receiving ---
+// --- Choosing between sending, receiving and the About page ---
 //
-// The address says which: #send or #receive. Without either, phones receive,
-// since they get here by scanning the sender's code, and computers send.
-const modes = {}; // each half of the page adds what to do on entering and leaving it
+// The address says which: #send, #receive or #about. Without one, phones receive
+// and computers send.
+const MODES = ['send', 'receive', 'about'];
+const modes = {}; // sending and receiving each add what to do on entering and leaving it
 let mode = '';
 
 function showMode(chosen) {
   if (chosen === mode) return;
   modes[mode]?.leave?.();
   mode = chosen;
-  for (const name of ['send', 'receive']) {
+  for (const name of MODES) {
     $(`${name}-page`).hidden = name !== mode;
     const link = document.querySelector(`#bar a[href="#${name}"]`);
     if (name === mode) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
-  modes[mode].enter?.();
+  modes[mode]?.enter?.();
 }
 
 function switchTo(chosen) {
@@ -240,7 +276,7 @@ function switchTo(chosen) {
 
 function followAddress() {
   const wanted = location.hash.slice(1);
-  showMode(['send', 'receive'].includes(wanted) ? wanted : matchMedia('(pointer: coarse)').matches ? 'receive' : 'send');
+  showMode(MODES.includes(wanted) ? wanted : matchMedia('(pointer: coarse)').matches ? 'receive' : 'send');
 }
 addEventListener('hashchange', followAddress);
 addEventListener('DOMContentLoaded', followAddress); // by when both halves below have run

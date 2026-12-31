@@ -7,7 +7,8 @@ a camera and rebuilds the file. The file never touches a network.
 **Open it on both devices:** https://qrft-95a86702b36a.s3.us-east-1.amazonaws.com/index.html
 
 Choose **Send** or **Receive** at the top. Computers start on Send and phones on
-Receive. Add `#send` or `#receive` to the address to pick one yourself.
+Receive. Add `#send` or `#receive` to the address to pick one yourself. **About** has
+instructions, tips and the version.
 
 Building needs [Node](https://nodejs.org) and nothing else. With
 [just](https://just.systems) installed, `just` lists all the commands:
@@ -52,7 +53,7 @@ show it.
 
 - `web/protocol.js`: the file format, packets and repair packets
 - `web/grid.js`: drawing and reading the colour grid, and error correction
-- `web/index.html`: the page, its styles, and the switch between sending and receiving
+- `web/index.html`: the page, its styles, the About text, and the switch between them
 - `web/send.js`, `web/receive.js`: the two halves of the page
 - `web/vendor/`: the QR code scanner, zxing-wasm
 
