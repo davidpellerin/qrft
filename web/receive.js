@@ -2,6 +2,7 @@
 const video = $('video');
 
 let decoder = null, startedAt = 0, stream = null, running = false, wakeLock = null, maxRate = 0, painted = 0, fileURL = null;
+let saved = false; // whether the received file has been saved, as far as the page can tell
 let attempt = 0; // changes whenever the camera is started or stopped
 
 function status(text, kind = '') {
@@ -63,6 +64,7 @@ async function startCamera(deviceId) {
     new Option(d.label || `Camera ${i + 1}`, d.deviceId, false, d.deviceId === current)));
   $('cameras').hidden = cams.length < 2 || Boolean(mainLens);
   running = true;
+  errors = 0;
   keepAwake();
   status('Looking for the grid…');
   document.body.classList.add('scanning');
@@ -77,6 +79,9 @@ async function keepAwake() {
     wakeLock = await navigator.wakeLock.request('screen');
   } catch {}
 }
+document.addEventListener('visibilitychange', () => {
+  if (running && document.visibilityState === 'visible') keepAwake();
+});
 
 function stopCamera() {
   attempt++;
@@ -130,6 +135,8 @@ function workerMain() {
 }
 
 const idle = [];
+const MAX_ERRORS = 30; // in a row. A single bad frame does no harm
+let errors = 0;
 const workers = Math.min(6, Math.max(3, navigator.hardwareConcurrency || 4));
 let ready = false;
 // Only needed for receiving, so they wait until that is chosen.
@@ -147,7 +154,11 @@ function startWorkers() {
     worker.onmessage = ({ data }) => {
       idle.push(worker);
       if (!running) return;
-      if (data.error) return fail(data.error);
+      if (data.error) {
+        if (++errors >= MAX_ERRORS) fail(data.error);
+        return;
+      }
+      errors = 0;
       tally(data);
       guide(data);
       receive(data.packets);
@@ -156,9 +167,11 @@ function startWorkers() {
   }
 }
 
+// Keeps the progress made so far, like stop().
 function fail(message) {
   stopCamera();
   status(`Decoder failed: ${message}`, 'bad');
+  $('start').hidden = false;
 }
 
 // Counts over the last second, to show where frames get lost.
@@ -331,6 +344,7 @@ async function receive(packets) {
   try {
     const file = await decoder.finish();
     fileURL = URL.createObjectURL(new Blob([file.data]));
+    saved = false;
     $('save').href = fileURL;
     $('save').download = file.name;
     $('save').hidden = false;
@@ -366,7 +380,9 @@ $('begin').onclick = () => {
   startCamera();
 };
 $('cameras').onchange = e => { if (running) startCamera(e.target.value); };
+$('save').onclick = () => { saved = true; };
 $('again').onclick = () => {
+  if (fileURL && !saved && !confirm("You haven't saved this file yet. Discard it?")) return;
   if (fileURL) URL.revokeObjectURL(fileURL);
   fileURL = decoder = null;
   $('progress').value = 0;
