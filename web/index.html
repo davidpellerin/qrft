@@ -23,6 +23,12 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
   #quality { margin: .5rem 0; font-variant-numeric: tabular-nums; }
   #hash { font: .9rem ui-monospace, monospace; overflow-wrap: anywhere; }
   button, select, a.button { font: inherit; padding: .5rem 1rem; border: 1px solid var(--line); border-radius: 6px; background: none; color: inherit; text-decoration: none; max-width: 100%; }
+  #intro h2 { font-size: 1.6rem; line-height: 1.25; margin: 1.25rem 0 .5rem; text-wrap: balance; }
+  #intro p { margin: .5rem 0; }
+  #intro ol { margin: 1.25rem 0; padding-left: 1.5rem; }
+  #intro li { margin: .4rem 0; }
+  #intro .note { font-size: .9rem; opacity: .75; }
+  #begin { width: 100%; max-width: 20rem; padding: .85rem; margin: .25rem 0 .75rem; font-weight: 600; color: Canvas; background: CanvasText; border-color: CanvasText; }
   .row { align-items: center; display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
 
   /* While scanning, the camera fills the window beside or above the status
@@ -68,13 +74,25 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
 </head>
 <body>
 <h1>qrft receiver <small>{{VERSION}}</small></h1>
+<section id="intro">
+  <h2>Receive a file with your camera</h2>
+  <p>A computer shows a file as an animated QR-like code. This page reads it and rebuilds the file here.</p>
+  <ol>
+    <li>On the computer, open the qrft sender and choose a file.</li>
+    <li>Tap <b>Start camera</b> and allow access.</li>
+    <li>Turn your phone sideways and fit all four corners of the code in view.</li>
+    <li>Hold steady until it finishes, then save the file.</li>
+  </ol>
+  <button id="begin">Start camera</button>
+  <p class="note">Runs entirely in your browser. The file and the camera picture never leave this device.</p>
+</section>
 <div id="stage">
-  <video id="video" playsinline muted></video>
+  <video id="video" playsinline muted hidden></video>
   <svg id="overlay" aria-hidden="true"><path id="shade"/><path id="brackets"/></svg>
   <div id="hint" role="status"></div>
   <div id="tune" role="status" hidden></div>
 </div>
-<div id="panel">
+<div id="panel" hidden>
 <progress id="progress" value="0" max="1"></progress>
 <p id="status" role="status">Starting…</p>
 <p id="quality" hidden></p>
@@ -493,6 +511,11 @@ async function receive(packets) {
 }
 
 $('start').onclick = () => startCamera();
+$('begin').onclick = () => {
+  $('intro').hidden = true;
+  $('panel').hidden = false;
+  startCamera();
+};
 $('cameras').onchange = e => { if (running) startCamera(e.target.value); };
 $('again').onclick = () => {
   if (fileURL) URL.revokeObjectURL(fileURL);
@@ -502,7 +525,6 @@ $('again').onclick = () => {
   for (const id of ['again', 'save', 'hash', 'quality']) $(id).hidden = true;
   startCamera($('cameras').value);
 };
-startCamera();
 </script>
 </body>
 </html>
