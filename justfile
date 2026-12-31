@@ -2,7 +2,7 @@
 default:
     @just --list
 
-# Build the pages into dist/
+# Build the site into dist/
 build:
     node build.js
 
@@ -10,16 +10,16 @@ build:
 test:
     node test.js
 
-# Open the sender page in your browser
+# Open the page in your browser, ready to send
 send: build
-    open dist/send.html
+    open dist/index.html
 
-# Serve both pages at http://localhost:8097 (the receiver is the front page)
+# Serve the page at http://localhost:8097
 serve port="8097": build
-    @echo "Receiver: http://localhost:{{ port }}/   Sender: http://localhost:{{ port }}/send.html"
+    @echo "http://localhost:{{ port }}/"
     python3 -m http.server {{ port }} --bind 127.0.0.1 --directory dist
 
-# Publish both built pages to the public site (the gh-pages branch)
+# Publish the built page to the public site (the gh-pages branch)
 publish: test build
     #!/usr/bin/env bash
     set -euo pipefail
@@ -40,7 +40,7 @@ publish: test build
     git push --quiet
     echo "Published. The site updates within a few minutes."
 
-# Publish both built pages to a public S3 bucket, creating it if needed (set AWS_PROFILE to pick an account)
+# Publish the built page to a public S3 bucket, creating it if needed (set AWS_PROFILE to pick an account)
 publish-s3: test build
     #!/usr/bin/env bash
     set -euo pipefail
@@ -57,8 +57,7 @@ publish-s3: test build
     for page in index.html send.html; do
         aws s3 cp "dist/$page" "s3://$bucket/$page" --cache-control no-cache
     done
-    echo "Receiver: https://$bucket.s3.$AWS_REGION.amazonaws.com/index.html"
-    echo "Sender:   https://$bucket.s3.$AWS_REGION.amazonaws.com/send.html"
+    echo "https://$bucket.s3.$AWS_REGION.amazonaws.com/index.html"
 
 # Delete the S3 bucket that publish-s3 made (use the same AWS_PROFILE)
 teardown-s3:

@@ -84,7 +84,7 @@ async function testCodes() {
     const code = qrCode(text);
     assert.equal(await scan((x, y) => code[y * 21 + x], 21), text);
   }
-  // The sender page's link to the receiver is a drawing, so check what it says.
+  // The sender's code for the receiving device is a drawing, so check what it says.
   const svg = fs.readFileSync(`${__dirname}/web/receiver-qr.svg`, 'utf8');
   const cells = new Set([...svg.matchAll(/M(\d+) (\d+)h1v1h-1z/g)].map(m => `${m[1] - 4},${m[2] - 4}`));
   const modules = /viewBox="0 0 (\d+)/.exec(svg)[1] - 8;
@@ -95,8 +95,10 @@ async function testCodes() {
 function testPages() {
   for (const [name, page] of Object.entries(buildPages())) {
     assert(!page.includes('{{'), `${name} has an unfilled placeholder`);
+    const ids = [...page.matchAll(/<[^<>]*\sid="([^"]+)"/g)].map(m => m[1]);
+    assert.equal(new Set(ids).size, ids.length, `${name} uses an id twice`);
     const scripts = [...page.matchAll(/<script[^>]*>([^]*?)<\/script>/g)];
-    assert(scripts.length >= 3, `${name} is missing scripts`);
+    assert(name === 'send.html' || scripts.length >= 7, `${name} is missing scripts`);
     for (const [, code] of scripts) new vm.Script(code, { filename: name });
   }
 }

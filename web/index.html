@@ -7,22 +7,69 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>qrft receiver</title>
+<title>qrft</title>
 <link rel="icon" href="data:,">
 <style>
   :root { color-scheme: light dark; --line: light-dark(#ccc, #444); --ok: light-dark(#14783c, #5fd38d); --bad: light-dark(#b3261e, #ff8a80); }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
-  body { font: 16px/1.5 system-ui, sans-serif; max-width: 44rem; margin: 0 auto; padding: 1rem; }
-  small { font-weight: 400; opacity: .6; }
-  h1 { font: 600 1.1rem ui-monospace, monospace; margin: 0 0 .75rem; }
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 0; min-height: 100dvh; display: flex; flex-direction: column; }
+  button, select, a.button { font: inherit; padding: .5rem 1rem; border: 1px solid var(--line); border-radius: 6px; background: none; color: inherit; text-decoration: none; max-width: 100%; }
+  button { cursor: pointer; }
+  button:hover { border-color: currentColor; }
+  :focus-visible { outline: 2px solid light-dark(#1a5fd0, #8ab4f8); outline-offset: 2px; }
+
+  /* The toolbar makes way for the grid while sending, and the camera while receiving. */
+  #bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: .75rem; padding: calc(env(safe-area-inset-top) + .5rem) calc(env(safe-area-inset-right) + 1rem) .5rem calc(env(safe-area-inset-left) + 1rem); border-bottom: 1px solid var(--line); }
+  .sending #bar, .scanning #bar { display: none; }
+  #bar h1 { font: 600 1.1rem ui-monospace, monospace; margin: 0; }
+  #bar small { justify-self: end; font: .75rem ui-monospace, monospace; opacity: .6; }
+  #bar nav { display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: light-dark(#ececef, #2a2a2d); }
+  #bar a { display: flex; align-items: center; gap: .4rem; padding: .35rem 1rem; border-radius: 7px; color: inherit; font-weight: 500; text-decoration: none; }
+  #bar a[aria-current] { background: light-dark(#fff, #55555a); box-shadow: 0 1px 3px rgb(0 0 0 / .2); }
+  #bar svg { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* --- Sending --- */
+  #send-page { flex: 1; display: flex; flex-direction: column; }
+  #picker { flex: 1; padding: 1.5rem; display: grid; place-content: center; justify-items: center; gap: 1rem; text-align: center; }
+  #picker.over { background: light-dark(#e8f0fe, #1c2a44); }
+  #picker h2 { font-size: 1.6rem; line-height: 1.25; margin: 0; text-wrap: balance; }
+  #picker p { margin: 0; max-width: 26rem; text-wrap: balance; }
+  .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem; }
+  .actions button { padding: .7rem 1.6rem; }
+  #picker .note { font-size: .9rem; opacity: .75; }
+  #choose { font-weight: 600; color: Canvas; background: CanvasText; border-color: CanvasText; }
+  .receiver { display: grid; justify-items: center; gap: .4rem; font-size: .9rem; text-align: center; }
+  .receiver svg { width: 9rem; height: 9rem; }
+  .receiver a { color: inherit; overflow-wrap: anywhere; }
+  dialog { border: 0; padding: 1.5rem; }
+  dialog .receiver svg { width: min(16rem, 60vmin); height: min(16rem, 60vmin); }
+  dialog::backdrop { background: #fff; } /* hides the grid, so cameras see one code */
+  dialog form { margin-top: 1rem; text-align: center; }
+  #message.bad { color: var(--bad); }
+
+  .sending { color: #111; background: #fff; overflow: hidden; color-scheme: light; }
+  #sender { height: 100dvh; display: flex; flex-direction: column; }
+  main { flex: 1; min-height: 0; display: grid; place-items: center; }
+  canvas { display: block; image-rendering: pixelated; }
+  footer { font: 13px/1.4 ui-monospace, monospace; padding: 0 12px calc(env(safe-area-inset-bottom) + 6px); display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; }
+  footer button { padding: 0 .5rem; }
+  .full { cursor: none; } /* nothing but the grid, to fit as much as possible */
+  .full footer { display: none; }
+  #full { font-weight: 600; color: #fff; background: #111; border-color: #111; }
+  footer kbd { font: inherit; color: #555; background: #eee; border-radius: 3px; padding: 0 .35em; }
+  #controls { display: flex; gap: 6px; margin-left: auto; }
+  #help { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding-top: 4px; }
+  #send-hash { overflow-wrap: anywhere; }
+
+  /* --- Receiving --- */
+  #receive-page { width: 100%; max-width: 44rem; margin: 0 auto; padding: 1rem; }
   video { display: block; width: 100%; max-height: 65vh; background: #000; border-radius: 6px; }
   progress { width: 100%; height: .75rem; margin-top: 1rem; accent-color: var(--ok); }
   #status { margin: .5rem 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
   #status.ok { color: var(--ok); } #status.bad { color: var(--bad); }
   #quality { margin: .5rem 0; font-variant-numeric: tabular-nums; }
   #hash { font: .9rem ui-monospace, monospace; overflow-wrap: anywhere; }
-  button, select, a.button { font: inherit; padding: .5rem 1rem; border: 1px solid var(--line); border-radius: 6px; background: none; color: inherit; text-decoration: none; max-width: 100%; }
   #intro h2 { font-size: 1.6rem; line-height: 1.25; margin: 1.25rem 0 .5rem; text-wrap: balance; }
   #intro p { margin: .5rem 0; }
   #intro ol { margin: 1.25rem 0; padding-left: 1.5rem; }
@@ -35,7 +82,8 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
      panel. Nothing covers the picture except the guide and a short hint. */
   #stage { position: relative; }
   #overlay, #hint { display: none; }
-  .scanning { max-width: none; height: 100dvh; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); display: flex; flex-direction: column; color: #fff; background: #000; overflow: hidden; color-scheme: dark; }
+  .scanning { color: #fff; background: #000; overflow: hidden; color-scheme: dark; }
+  .scanning #receive-page { max-width: none; height: 100dvh; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); display: flex; flex-direction: column; }
   .scanning #stage { flex: 1; min-width: 0; min-height: 0; }
   .scanning video, .scanning #overlay { position: absolute; inset: 0; width: 100%; height: 100%; max-height: none; border-radius: 0; }
   .scanning video { object-fit: contain; }
@@ -61,24 +109,74 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
   #tune .row { justify-content: center; margin-top: .6rem; }
   #tune .main { font-weight: 700; color: #000; background: #5fd38d; border-color: #5fd38d; }
   .scanning #tune.done { inset: 0; transform: none; width: auto; max-width: none; border-radius: 0; background: #000; display: grid; align-content: center; justify-items: center; overflow-y: auto; }
-  .scanning h1 { display: none; }
+  #stop { display: none; }
+  .scanning #stop { display: block; }
   .scanning #panel { padding: .75rem; }
   .scanning progress { margin: 0; height: .5rem; }
   .scanning #status { margin: 0; }
   .scanning #quality { margin: .25rem 0 0; font-size: .75rem; line-height: 1.35; opacity: .8; }
   @media (orientation: landscape) {
-    .scanning { flex-direction: row; }
+    .scanning #receive-page { flex-direction: row; }
     .scanning #panel { width: 11rem; overflow-y: auto; }
   }
 </style>
 </head>
 <body>
-<h1>qrft receiver <small>{{VERSION}}</small></h1>
+<header id="bar">
+  <h1>qrft</h1>
+  <nav aria-label="Send or receive">
+    <a href="#send"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M4 7l4-4 4 4"/></svg>Send</a>
+    <a href="#receive"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M4 9l4 4 4-4"/></svg>Receive</a>
+  </nav>
+  <small title="Version">{{VERSION}}</small>
+</header>
+<div id="send-page" hidden>
+<section id="picker">
+  <h2>Send a file to a camera</h2>
+  <p>Shows a file as an animated QR-like code, for another device to read with its camera.</p>
+  <p>Runs entirely in your browser.<br>Files are never uploaded or stored.</p>
+  <div class="actions"><button id="choose">Choose file to send</button> <button id="optimize">Find the best speed</button></div>
+  <p class="note" id="setting" role="status">If your phone has trouble, or to go faster, start receiving on it, point it at this screen and find the best speed. It takes about 25 seconds.</p>
+  <input id="file" type="file" hidden>
+  <p id="message" role="status"></p>
+  <div class="receiver">{{RECEIVER_QR}}<span>On the receiving device, scan this, or open this page and choose Receive:<br><a href="{{RECEIVER_URL}}#receive">{{RECEIVER_URL}}</a></span></div>
+</section>
+<section id="sender" hidden>
+  <main id="main"><canvas id="canvas"></canvas></main>
+  <footer>
+    <span id="send-status"></span>
+    <span id="tuning" hidden><b id="step"></b> Your phone will show which letter is best. Press that key here, or
+      <select id="pick" aria-label="Setting shown on the phone"><option value="">pick it</option></select>
+      <button id="cancel">Cancel <kbd>Esc</kbd></button></span>
+    <span id="controls">
+      <button data-key="f" id="full" title="Fits more data in each grid">Full screen <kbd>F</kbd></button>
+      <button data-key=" ">Pause</button>
+      <button id="done" title="Stop sending and go back to choosing a file">Done</button>
+      <button data-key="?" id="more" aria-label="Controls and details" aria-expanded="false" aria-controls="help">?</button>
+    </span>
+    <div id="help" hidden>
+      <span id="details"></span>
+      <span>grid <button data-key="[">Coarser <kbd>[</kbd></button> <button data-key="]">Denser <kbd>]</kbd></button></span>
+      <span>speed <button data-key="-">Slower <kbd>-</kbd></button> <button data-key="+">Faster <kbd>+</kbd></button></span>
+      <button data-key="r" title="Back to the grid and speed the sender started with, or the last tested. Keeps the progress made so far.">Reset <kbd>R</kbd></button>
+      <button data-key="o" title="Tries many settings while the phone finds the fastest">Optimize <kbd>O</kbd></button>
+      <button id="link">Receiver link</button>
+      <span>pause <kbd>Space</kbd></span>
+      <span id="send-hash"></span>
+    </div>
+  </footer>
+</section>
+<dialog id="receiver">
+  <div class="receiver">{{RECEIVER_QR}}<span>On the receiving device, scan this, or open this page and choose Receive:<br><a href="{{RECEIVER_URL}}#receive">{{RECEIVER_URL}}</a></span></div>
+  <form method="dialog"><button>Back to sending</button></form>
+</dialog>
+</div>
+<div id="receive-page" hidden>
 <section id="intro">
   <h2>Receive a file with your camera</h2>
   <p>A computer shows a file as an animated QR-like code. This page reads it and rebuilds the file here.</p>
   <ol>
-    <li>On the computer, open the qrft sender and choose a file.</li>
+    <li>On the computer, open this page, choose <b>Send</b> and pick a file.</li>
     <li>Tap <b>Start camera</b> and allow access.</li>
     <li>Turn your phone sideways and fit all four corners of the code in view.</li>
     <li>Hold steady until it finishes, then save the file.</li>
@@ -98,10 +196,12 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
 <p id="quality" hidden></p>
 <p id="hash" hidden></p>
 <div class="row">
+  <button id="stop">Stop</button>
   <button id="start" hidden>Start camera</button>
   <a id="save" class="button" hidden>Save file</a>
   <button id="again" hidden>Receive another</button>
   <select id="cameras" aria-label="Camera" hidden></select>
+</div>
 </div>
 </div>
 <script id="lib-zxing">/*{{ZXING}}*/</script>
@@ -110,421 +210,48 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
 <script>/*{{TUNE}}*/</script>
 <script>
 'use strict';
+const WASM = '{{WASM}}';
 const $ = id => document.getElementById(id);
-const video = $('video');
-const wasm = Uint8Array.from(atob('{{WASM}}'), c => c.charCodeAt(0));
-
-let decoder = null, startedAt = 0, stream = null, running = false, wakeLock = null, maxRate = 0, painted = 0, fileURL = null;
-
-function status(text, kind = '') {
-  $('status').textContent = text;
-  $('status').className = kind;
-}
 
 function size(n) {
   return n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1048576).toFixed(1)} MB`;
 }
 
-function duration(s) {
-  return s < 60 ? `${Math.ceil(s)}s` : `${Math.floor(s / 60)}m ${Math.floor(s % 60)}s`;
-}
-
-async function startCamera(deviceId) {
-  stopCamera();
-  $('start').hidden = true;
-  if (!navigator.mediaDevices) {
-    status('The browser blocks the camera here. Open this page over HTTPS or on localhost.', 'bad');
-    return;
-  }
-  const want = { width: { ideal: 1920 }, height: { ideal: 1080 } };
-  if (deviceId) want.deviceId = { exact: deviceId };
-  else want.facingMode = 'environment';
-  try {
-    // More frames mean more clean looks at each grid. iOS ignores a mere
-    // preference for 60 fps, so insist first and settle for less if refused.
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({ video: { ...want, frameRate: { min: 50, ideal: 60 } } });
-    } catch (err) {
-      if (err.name !== 'OverconstrainedError') throw err;
-      stream = await navigator.mediaDevices.getUserMedia({ video: { ...want, frameRate: { ideal: 60 } } });
-    }
-    video.hidden = false;
-    video.srcObject = stream;
-    await video.play();
-  } catch (err) {
-    stopCamera();
-    status(`Camera unavailable: ${err.message}`, 'bad');
-    $('start').hidden = false;
-    return;
-  }
-  const track = stream.getVideoTracks()[0];
-  const current = track.getSettings().deviceId;
-  maxRate = Math.round(track.getCapabilities?.().frameRate?.max || 0);
-  const cams = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
-  // iPhones default to a virtual camera that switches lenses. Use the main lens.
-  // Camera names are only visible once the first camera has been allowed.
-  const mainLens = cams.find(d => /^back camera$/i.test(d.label.trim()));
-  if (!deviceId && mainLens && mainLens.deviceId !== current) return startCamera(mainLens.deviceId);
-  $('cameras').replaceChildren(...cams.map((d, i) =>
-    new Option(d.label || `Camera ${i + 1}`, d.deviceId, false, d.deviceId === current)));
-  $('cameras').hidden = cams.length < 2 || Boolean(mainLens);
-  running = true;
-  keepAwake();
-  if (!decoder) status('Looking for the grid…');
-  document.body.classList.add('scanning');
-  resetGuide();
-  resetStats();
-  scan(stream);
-}
-
-// Stops a phone from dimming mid-transfer. Not essential, so failures are fine.
-async function keepAwake() {
-  try {
-    wakeLock = await navigator.wakeLock.request('screen');
-  } catch {}
-}
-
-function stopCamera() {
-  running = false;
-  video.hidden = true; // or it leaves a black box
-  document.body.classList.remove('scanning');
-  if (wakeLock) wakeLock.release();
-  wakeLock = null;
-  if (stream) stream.getTracks().forEach(t => t.stop());
-  stream = null;
-}
-
-// Runs in each worker: finds and decodes the grid in one camera frame.
-function workerMain() {
-  let canvas = null, ctx = null;
-  onmessage = async ({ data }) => {
-    if (data.wasm) {
-      ZXingWASM.prepareZXingModule({ overrides: { wasmBinary: data.wasm.buffer } });
-      return;
-    }
-    const { bitmap, at } = data, began = performance.now();
-    const result = { at, corners: 0, bands: 0, packets: [] };
-    try {
-      const { width, height } = bitmap;
-      if (canvas?.width !== width || canvas.height !== height) {
-        canvas = new OffscreenCanvas(width, height);
-        ctx = canvas.getContext('2d', { willReadFrequently: true });
-      }
-      ctx.drawImage(bitmap, 0, 0);
-      const image = ctx.getImageData(0, 0, width, height);
-      // The grid has a QR code in each corner.
-      const gotImage = performance.now();
-      const codes = await ZXingWASM.readBarcodes(image, { formats: ['QRCode'], maxNumberOfSymbols: 4 });
-      const gotCodes = performance.now();
-      result.corners = codes.length;
-      const grid = qrftGrid.locate(codes);
-      if (grid) {
-        result.grid = `${grid.lay.cols}×${grid.lay.rows}`;
-        result.bands = grid.lay.packets;
-        result.cols = grid.lay.cols;
-        result.letter = grid.letter;
-        result.outline = qrftGrid.outline(grid);
-        result.packets = qrftGrid.decode(image, grid).map(raw => raw && qrft.parsePacket(raw)).filter(Boolean);
-      }
-      result.stages = [gotImage - began, gotCodes - gotImage, performance.now() - gotCodes];
-    } catch (err) {
-      result.error = err.message;
-    }
-    bitmap.close();
-    result.ms = performance.now() - began;
-    postMessage(result);
-  };
-}
-
-const idle = [];
-const workers = Math.min(6, Math.max(3, navigator.hardwareConcurrency || 4));
-{
-  const source = ['zxing', 'protocol', 'grid'].map(id => $(`lib-${id}`).textContent);
-  source.push(`(${workerMain})();`);
-  const url = URL.createObjectURL(new Blob([source.join('\n')], { type: 'text/javascript' }));
-  for (let i = 0; i < workers; i++) {
-    const worker = new Worker(url);
-    worker.postMessage({ wasm });
-    worker.onerror = e => fail(e.message);
-    worker.onmessage = ({ data }) => {
-      idle.push(worker);
-      if (!running) return;
-      if (data.error) return fail(data.error);
-      tally(data);
-      guide(data);
-      tuning(data);
-      receive(data.packets.filter(p => p.length)); // not practice packets
-    };
-    idle.push(worker);
-  }
-}
-
-function fail(message) {
-  stopCamera();
-  status(`Decoder failed: ${message}`, 'bad');
-}
-
-// Counts over the last second, to show where frames get lost.
-let stats;
-function resetStats() {
-  stats = { since: performance.now(), camera: 0, decoded: 0, located: 0, read: 0, bands: 0, ms: 0, stages: [0, 0, 0], corners: 0, grid: '' };
-}
-function tally(r) {
-  stats.decoded++;
-  stats.ms += r.ms;
-  r.stages.forEach((ms, i) => { stats.stages[i] += ms; });
-  stats.corners = r.corners;
-  if (!r.grid) return;
-  stats.located++;
-  stats.grid = r.grid;
-  stats.bands += r.bands;
-  stats.read += r.packets.length;
-}
-function showStats() {
-  const s = stats, seconds = (performance.now() - s.since) / 1000;
-  if (seconds < 1) return;
-  const stage = i => (s.stages[i] / s.decoded).toFixed(0);
-  const parts = [
-    `camera ${video.videoWidth}×${video.videoHeight} at ${(s.camera / seconds).toFixed(0)} fps${maxRate ? ` (max ${maxRate})` : ''}`,
-    `decoded ${(s.decoded / seconds).toFixed(0)} fps (${workers} at once, ${s.decoded ? (s.ms / s.decoded).toFixed(0) : '–'} ms each` +
-      `${s.decoded ? `: image ${stage(0)}, corners ${stage(1)}, grid ${stage(2)}` : ''})`,
-    s.located ? `grid ${s.grid} found in ${Math.round(100 * s.located / s.decoded)}%` : `grid not found (${s.corners} of 4 corners)`,
-  ];
-  if (s.bands) parts.push(`bands read ${Math.round(100 * s.read / s.bands)}%`);
-  $('quality').textContent = parts.join(' · ');
-  $('quality').hidden = false;
-  resetStats();
-}
-
-// --- Aiming guide ---
+// --- Choosing between sending and receiving ---
 //
-// Drawn only from what the decoder already found, a few times a second and with
-// no animation, so it takes nothing from decoding.
-const GUIDE_MS = 100, HINT_MS = 500;
-let aim;
-function resetGuide() {
-  aim = { size: '', drawn: 0, hinted: performance.now(), lost: 0, frames: 0, corners: 0, found: 0, bands: 0, read: 0, last: null };
-  $('hint').textContent = '';
-}
+// The address says which: #send or #receive. Without either, phones receive,
+// since they get here by scanning the sender's code, and computers send.
+const modes = {}; // each half of the page adds what to do on entering and leaving it
+let mode = '';
 
-function guide(r) {
-  const now = performance.now(), w = video.videoWidth, h = video.videoHeight;
-  aim.frames++;
-  aim.corners = Math.max(aim.corners, r.corners);
-  if (r.outline) {
-    aim.found++;
-    aim.bands += r.bands;
-    aim.read += r.packets.length;
-    aim.last = r;
-    aim.lost = 0;
-  } else {
-    aim.lost++;
+function showMode(chosen) {
+  if (chosen === mode) return;
+  modes[mode]?.leave?.();
+  mode = chosen;
+  for (const name of ['send', 'receive']) {
+    $(`${name}-page`).hidden = name !== mode;
+    const link = document.querySelector(`#bar a[href="#${name}"]`);
+    if (name === mode) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
   }
-  if (now - aim.hinted >= HINT_MS) {
-    $('hint').textContent = hint(w, h);
-    $('overlay').setAttribute('class', !aim.found ? '' : aim.read / aim.bands >= 0.4 ? 'good' : 'weak');
-    Object.assign(aim, { hinted: now, frames: 0, corners: 0, found: 0, bands: 0, read: 0 });
-  }
-  if (now - aim.drawn < GUIDE_MS) return;
-  aim.drawn = now;
-  if (aim.size !== `${w} ${h}`) { // first frame, or the phone was turned
-    aim.size = `${w} ${h}`;
-    $('overlay').setAttribute('viewBox', `0 0 ${w} ${h}`);
-    aim.last = r.outline ? r : null;
-  }
-  // Keep the last position through a few unreadable frames, to avoid flicker.
-  if (r.outline) drawGuide(r.outline, w, h);
-  else if (!aim.last || aim.lost > 10) drawGuide(target(w, h), w, h);
+  modes[mode].enter?.();
 }
 
-// Where to aim before the grid is found: a laptop-shaped box.
-function target(w, h) {
-  const bw = Math.min(w * 0.92, h * 0.92 * 1.6), bh = bw / 1.6;
-  const x = (w - bw) / 2, y = (h - bh) / 2;
-  return [[x, y], [x + bw, y], [x + bw, y + bh], [x, y + bh]];
+function switchTo(chosen) {
+  if (chosen === mode) return;
+  location.hash = chosen;
+  showMode(chosen); // now, rather than when the browser reports the new address
 }
 
-function drawGuide(points, w, h) {
-  const at = (a, b, t) => `${(a[0] + (b[0] - a[0]) * t).toFixed(1)} ${(a[1] + (b[1] - a[1]) * t).toFixed(1)}`;
-  $('shade').setAttribute('d', `M0 0H${w}V${h}H0ZM${points.map(p => at(p, p, 0)).join('L')}Z`);
-  $('brackets').setAttribute('d', points.map((p, i) =>
-    `M${at(p, points[(i + 3) % 4], 0.12)}L${at(p, p, 0)}L${at(p, points[(i + 1) % 4], 0.12)}`).join(''));
+function followAddress() {
+  const wanted = location.hash.slice(1);
+  showMode(['send', 'receive'].includes(wanted) ? wanted : matchMedia('(pointer: coarse)').matches ? 'receive' : 'send');
 }
-
-function hint(w, h) {
-  if (!aim.found) return aim.corners ? 'Fit all four corners in view' : 'Point at the sending screen';
-  const [a, b, , d] = aim.last.outline;
-  const gridW = Math.hypot(b[0] - a[0], b[1] - a[1]), gridH = Math.hypot(d[0] - a[0], d[1] - a[1]);
-  const upright = Math.abs(b[0] - a[0]) > Math.abs(b[1] - a[1]);
-  if (upright && gridW > gridH * 1.2 && h > w) return 'Turn your phone sideways';
-  const [across, down] = upright ? [gridW / w, gridH / h] : [gridW / h, gridH / w];
-  if (Math.max(across, down) < 0.75) return 'Move closer';
-  if (aim.read / aim.bands < 0.4) return 'Hold steady';
-  return '';
-}
-
-// --- Trying out settings ---
-//
-// While the sender is optimizing, scores each setting and shows the best one's
-// letter, for the person to press on the sender.
-let tuner = null, tuned = 0, best = null, practising = false, accepted = false, shown = '';
-const isTuning = () => performance.now() - tuned < 3000;
-
-function tuning({ letter, packets, at }) {
-  if (!letter) {
-    const quiet = performance.now() - tuned;
-    // The answer stays up until it is accepted, or a file arrives without letters.
-    const over = best && !accepted ? quiet > 1000 && packets.some(p => p.length) : quiet > 3000;
-    if (tuner && over) endTuning();
-    return;
-  }
-  if (!best && !isTuning()) resetTuning();
-  tuned = performance.now();
-  if (best) return; // one round decides, so the answer never changes while it is being read
-  if (!practising && packets.some(p => !p.length)) {
-    practising = true;
-    status('Testing the connection…');
-  }
-  tuner ??= new qrftTune.Tuner();
-  tuner.add(letter, packets.map(p => p.id), at);
-  best = tuner.best();
-  if (best && practising) status('Test finished.');
-  showTuning();
-}
-
-function showTuning() {
-  const html = summary();
-  if (html !== shown) $('tune').innerHTML = shown = html;
-  $('tune').className = best && !accepted ? 'done' : '';
-  $('tune').hidden = false;
-}
-
-// Progress while testing, then what won, by how much, and what to do about it.
-function summary() {
-  const again = '<button data-tune="again">Test again</button>';
-  if (!best) return `<p class="big">Testing ${tuner.tested} of ${qrftTune.SETTINGS.length} settings</p><p>Hold the phone steady</p>`;
-  if (!best.rate) return `<p class="big">Nothing readable</p><p>Move closer and hold steady</p><p class="row">${again}</p>`;
-  if (accepted) return `<p class="press">Press <kbd>${best.letter}</kbd> on the computer</p>`;
-  const all = tuner.results(), { cols, fps } = qrftTune.STANDARD;
-  const speed = s => `${size(s.rate * qrft.BLOCK)}/s`;
-  const standard = all.find(s => s.cols === cols && s.fps === fps);
-  const others = all.filter(s => s.letter !== best.letter && s !== standard).slice(0, 2);
-  const row = (s, name) => `<tr${s.letter === best.letter ? ' class="won"' : ''}><td>${s.letter}${name && ` (${name})`}</td><td>${s.cols} columns</td><td>${s.fps} fps</td><td>${speed(s)}</td></tr>`;
-  const times = best.rate / standard.rate;
-  const gain = best.letter === standard.letter ? 'the standard setting is already the best'
-    : times >= 1.05 && times < Infinity ? `${times.toFixed(1)}× the standard speed` : `the best of the ${qrftTune.SETTINGS.length} settings`;
-  return `<p class="big">Setting ${best.letter} is best</p><p>${speed(best)}, ${gain}</p>` +
-    `<table>${row(best, '')}${others.map(s => row(s, '')).join('')}${best.letter === standard.letter ? '' : row(standard, 'standard')}</table>` +
-    `${all[0].rate > best.rate ? '<p class="why">Speeds within 5% are too close to call</p>' : ''}` +
-    `<p class="press">1. Press <kbd>${best.letter}</kbd> on the computer</p>` +
-    `<p class="row"><button data-tune="accept" class="main">2. Start receiving</button>${again}</p>`;
-}
-
-$('tune').onclick = e => {
-  const choice = e.target.dataset.tune;
-  if (choice === 'again') resetTuning();
-  if (choice !== 'accept') return;
-  accepted = true;
-  // If the computer is still testing, keep the letter on screen until it stops.
-  if (running && isTuning()) showTuning();
-  else endTuning();
-};
-
-function endTuning() {
-  if (practising) status(best?.rate ? 'Ready. Choose a file on the computer.' : 'Looking for the grid…');
-  resetTuning();
-}
-
-function resetTuning() {
-  tuner = best = null;
-  practising = accepted = false;
-  $('tune').hidden = true;
-}
-
-const nextFrame = () => new Promise(r =>
-  video.requestVideoFrameCallback ? video.requestVideoFrameCallback(r) : requestAnimationFrame(r));
-
-// Hands each new camera frame to a free worker, or skips it if all are busy.
-async function scan(mine) {
-  while (running && stream === mine) {
-    await nextFrame();
-    if (!running || stream !== mine) return;
-    stats.camera++;
-    showStats();
-    const worker = idle.pop();
-    if (!worker) continue;
-    try {
-      const at = performance.now(), bitmap = await createImageBitmap(video);
-      worker.postMessage({ bitmap, at }, [bitmap]);
-    } catch {
-      idle.push(worker); // no frame available yet
-    }
-  }
-}
-
-async function receive(packets) {
-  if (!packets.length) return;
-  if (!decoder || decoder.key !== packets[0].key) {
-    decoder = new qrft.Decoder(packets[0]);
-    startedAt = performance.now();
-  }
-  let fresh = false;
-  for (const packet of packets) {
-    if (packet.key === decoder.key && decoder.add(packet)) fresh = true;
-  }
-  if (!fresh) return;
-
-  const now = performance.now();
-  if (!decoder.done && now - painted < 100) return;
-  painted = now;
-  $('progress').value = decoder.rank / decoder.k;
-  const seconds = (performance.now() - startedAt) / 1000;
-  const got = decoder.length * decoder.rank / decoder.k;
-  const pace = seconds > 1 ? ` · ${size(got / seconds)}/s · about ${duration(seconds / decoder.rank * (decoder.k - decoder.rank))} left` : '';
-  status(`${size(got)} of ${size(decoder.length)}${pace}`);
-  if (!decoder.done) return;
-
-  // A small file can finish before the test does. Let the test finish too.
-  while (running && isTuning() && !best) {
-    status('File received. Finishing the test…');
-    await new Promise(r => setTimeout(r, 200));
-  }
-  if (!best) resetTuning(); // otherwise leave the answer on screen
-  stopCamera();
-  status('Rebuilding file…');
-  await new Promise(r => setTimeout(r, 50)); // let the status paint
-  try {
-    const file = await decoder.finish();
-    fileURL = URL.createObjectURL(new Blob([file.data]));
-    $('save').href = fileURL;
-    $('save').download = file.name;
-    $('save').hidden = false;
-    $('hash').textContent = `SHA-256 ${file.sha256}`;
-    $('hash').hidden = false;
-    status(`Received ${file.name} (${size(file.data.length)}) in ${duration(seconds)}. Checksum verified.`, 'ok');
-    // Phones interrupt with a download prompt, so leave saving to the button there.
-    if (!matchMedia('(pointer: coarse)').matches) $('save').click();
-  } catch (err) {
-    status(`Could not rebuild the file: ${err.message}`, 'bad');
-  }
-  $('again').hidden = false;
-}
-
-$('start').onclick = () => startCamera();
-$('begin').onclick = () => {
-  $('intro').hidden = true;
-  $('panel').hidden = false;
-  startCamera();
-};
-$('cameras').onchange = e => { if (running) startCamera(e.target.value); };
-$('again').onclick = () => {
-  if (fileURL) URL.revokeObjectURL(fileURL);
-  fileURL = decoder = null;
-  resetTuning();
-  $('progress').value = 0;
-  for (const id of ['again', 'save', 'hash', 'quality']) $(id).hidden = true;
-  startCamera($('cameras').value);
-};
+addEventListener('hashchange', followAddress);
+addEventListener('DOMContentLoaded', followAddress); // by when both halves below have run
 </script>
+<!-- Modules, so that each half keeps its names to itself. -->
+<script type="module">/*{{SEND}}*/</script>
+<script type="module">/*{{RECEIVE}}*/</script>
 </body>
 </html>
