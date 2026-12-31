@@ -35,6 +35,8 @@
   canvas { display: block; image-rendering: pixelated; }
   footer { font: 13px/1.4 ui-monospace, monospace; padding: 0 12px calc(env(safe-area-inset-bottom) + 6px); display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; }
   footer button { padding: 0 .5rem; }
+  .quiet { cursor: none; }
+  .quiet footer { display: none; }
   #full { font-weight: 600; color: #fff; background: #111; border-color: #111; }
   kbd { font: inherit; color: #555; background: #eee; border-radius: 3px; padding: 0 .35em; }
   #controls { display: flex; gap: 6px; margin-left: auto; }
@@ -104,9 +106,13 @@ function fit() {
   const w = Math.floor(box.clientWidth * dpr), h = Math.floor(box.clientHeight * dpr);
   const cell = Math.max(1, Math.floor(w / (cols + 2 * BORDER)));
   const rows = Math.floor(h / cell) - 2 * BORDER;
-  const key = [cols, rows, cell, dpr].join();
+  // Fill what is left at the sides with more columns. Stop short of the next
+  // setting, and of 16:9, beyond which a camera would have to back away.
+  const wide = Math.max(cols, Math.min(cols + 19,
+    Math.floor(w / cell) - 2 * BORDER, Math.floor((rows + 2 * BORDER) * 16 / 9) - 2 * BORDER));
+  const key = [wide, rows, cell, dpr].join();
   if (key === viewKey) return;
-  const lay = rows >= 50 && w >= cell * (cols + 2 * BORDER) ? qrftGrid.layout(cols, rows) : null;
+  const lay = rows >= 50 && w >= cell * (cols + 2 * BORDER) ? qrftGrid.layout(wide, rows) : null;
   if (!lay || lay.packets < 1) {
     view = null;
     viewKey = key;
@@ -192,7 +198,22 @@ function size(n) {
   return n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1048576).toFixed(1)} MB`;
 }
 
+// In full screen the bar below the grid makes way for more rows, unless it is
+// needed. Moving the mouse brings it back. The grid shrinks to fit rather than
+// being covered, so the phone can keep reading.
+const QUIET_MS = 2500;
+let moved = 0;
+function hideBar() {
+  const needed = tune || paused || !view || !$('help').hidden || performance.now() - moved < QUIET_MS;
+  $('sender').classList.toggle('quiet', Boolean(document.fullscreenElement) && !needed);
+}
+function showBar() {
+  moved = performance.now();
+  hideBar();
+}
+
 function report() {
+  hideBar();
   if (!view) {
     statusLine.textContent = 'Window too small for this grid. Enlarge it or press [ for a coarser grid.';
     return;
@@ -275,7 +296,16 @@ function fullScreen(on) {
   if (!document.fullscreenEnabled || on === Boolean(document.fullscreenElement)) return;
   (on ? document.documentElement.requestFullscreen() : document.exitFullscreen()).catch(() => {});
 }
-document.addEventListener('fullscreenchange', () => { $('full').hidden = Boolean(document.fullscreenElement); });
+document.addEventListener('fullscreenchange', () => {
+  $('full').hidden = Boolean(document.fullscreenElement);
+  showBar();
+});
+let mouse = '';
+addEventListener('mousemove', e => {
+  const at = `${e.screenX} ${e.screenY}`; // hiding the bar can cause an event without any movement
+  if (at !== mouse) showBar();
+  mouse = at;
+});
 
 // Stops the screen from sleeping. Not essential, so failures are fine.
 async function keepAwake() {
@@ -313,12 +343,14 @@ function press(key) {
   else if (key === 'r') [cols, fps] = base;
   else if (key === 'f') fullScreen(!document.fullscreenElement);
   else return false;
-  if (key === '[' || key === ']' || key === 'r') next = null;
+  // Pausing brings back the bar, so the grid has to be fitted again too.
+  if (key === '[' || key === ']' || key === 'r' || key === ' ') next = null;
   report();
   return true;
 }
 
 addEventListener('keydown', e => {
+  if (e.key === 'Tab') showBar(); // so its buttons can be reached
   if (e.metaKey || e.ctrlKey || e.altKey || $('receiver').open) return;
   if (press(e.key)) e.preventDefault();
 });
