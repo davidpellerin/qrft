@@ -27,7 +27,9 @@ The site is served from the `gh-pages` branch, which holds only the built pages.
 ## Getting the most speed
 
 Open the sender and choose your file. It starts with a grid of 400 columns, shown 10
-times a second, which works well on an iPhone 16 and 17.
+times a second, which works well on an iPhone 16 and 17. Click the grid or press `F`
+for full screen, which fits more data in each grid. The sender tries to do this by
+itself, but some browsers don't allow it after choosing a file.
 
 If your phone has trouble with that, or to look for something faster, press **Find
 the best speed**, hold the phone sideways and fill its view with the grid. The sender

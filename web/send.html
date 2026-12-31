@@ -35,6 +35,7 @@
   canvas { display: block; image-rendering: pixelated; }
   footer { font: 13px/1.4 ui-monospace, monospace; padding: 0 12px calc(env(safe-area-inset-bottom) + 6px); display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; }
   footer button { padding: 0 .5rem; }
+  #full { font-weight: 600; color: #fff; background: #111; border-color: #111; }
   kbd { font: inherit; color: #555; background: #eee; border-radius: 3px; padding: 0 .35em; }
   #controls { display: flex; gap: 6px; margin-left: auto; }
   #help { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding-top: 4px; }
@@ -60,6 +61,7 @@
       <select id="pick" aria-label="Setting shown on the phone"><option value="">pick it</option></select>
       <button id="cancel">Cancel <kbd>Esc</kbd></button></span>
     <span id="controls">
+      <button data-key="f" id="full" title="Fits more data in each grid">Full screen <kbd>F</kbd></button>
       <button data-key=" ">Pause</button>
       <button id="done" title="Stop sending and go back to choosing a file">Done</button>
       <button data-key="?" id="more" aria-label="Controls and details" aria-expanded="false" aria-controls="help">?</button>
@@ -70,7 +72,6 @@
       <span>speed <button data-key="-">Slower <kbd>-</kbd></button> <button data-key="+">Faster <kbd>+</kbd></button></span>
       <button data-key="r" title="Back to the grid and speed the sender started with, or the last tested. Keeps the progress made so far.">Reset <kbd>R</kbd></button>
       <button data-key="o" title="Tries many settings while the phone finds the fastest">Optimize <kbd>O</kbd></button>
-      <button data-key="f" id="full">Full screen <kbd>F</kbd></button>
       <button id="link">Receiver link</button>
       <span>pause <kbd>Space</kbd></span>
       <span id="hash"></span>
@@ -229,6 +230,7 @@ function message(text, bad = false) {
 let opening = 0;
 async function open(chosen) {
   const { name } = chosen, mine = ++opening;
+  fullScreen(true); // before anything slow, while the browser still allows it
   message(`Preparing ${name}…`);
   try {
     if (chosen.size > qrft.MAX_FILE) throw new Error('files can be at most 256 MB');
@@ -236,7 +238,9 @@ async function open(chosen) {
     if (mine !== opening) return; // another file was chosen meanwhile
     begin({ name, encoder });
   } catch (err) {
-    if (mine === opening) message(`Could not open ${name}: ${err.message}`, true);
+    if (mine !== opening) return;
+    fullScreen(false);
+    message(`Could not open ${name}: ${err.message}`, true);
   }
 }
 
@@ -252,7 +256,7 @@ function begin(sending) {
   $('picker').hidden = true;
   $('sender').hidden = false;
   keepAwake();
-  run(file).catch(err => { close(); message(`Stopped: ${err.message}`, true); });
+  run(file).catch(err => { close(); fullScreen(false); message(`Stopped: ${err.message}`, true); });
 }
 
 function close() {
@@ -263,6 +267,15 @@ function close() {
   if (wakeLock) wakeLock.release();
   wakeLock = null;
 }
+
+// Full screen fits more rows in each grid. Browsers only allow it straight after
+// a click or key press, and choosing a file can use that up. If it's refused,
+// the button stays in view, and clicking the grid does the same.
+function fullScreen(on) {
+  if (!document.fullscreenEnabled || on === Boolean(document.fullscreenElement)) return;
+  (on ? document.documentElement.requestFullscreen() : document.exitFullscreen()).catch(() => {});
+}
+document.addEventListener('fullscreenchange', () => { $('full').hidden = Boolean(document.fullscreenElement); });
 
 // Stops the screen from sleeping. Not essential, so failures are fine.
 async function keepAwake() {
@@ -298,7 +311,7 @@ function press(key) {
   else if (key === '[') cols = Math.max(cols - 20, MIN_COLS);
   else if (key === 'o') startTuning();
   else if (key === 'r') [cols, fps] = base;
-  else if (key === 'f') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  else if (key === 'f') fullScreen(!document.fullscreenElement);
   else return false;
   if (key === '[' || key === ']' || key === 'r') next = null;
   report();
@@ -323,7 +336,11 @@ $('pick').onchange = e => {
   e.target.blur();
 };
 $('cancel').onclick = () => press('Escape');
-$('done').onclick = close;
+$('main').onclick = () => { if (!tune) fullScreen(true); };
+$('done').onclick = () => {
+  close();
+  fullScreen(false);
+};
 $('link').onclick = () => $('receiver').showModal();
 $('optimize').onclick = () => {
   opening++; // a file still being prepared must not interrupt
