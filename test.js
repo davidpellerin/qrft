@@ -2,6 +2,7 @@
 const assert = require('assert');
 const fs = require('fs');
 const vm = require('vm');
+const { execFileSync } = require('child_process');
 const { RECEIVER_URL, buildPages } = require('./build.js');
 require('./web/protocol.js');
 require('./web/grid.js');
@@ -100,6 +101,38 @@ function testPages() {
   }
 }
 
+// Reads the same grid many times and returns the usual time in ms. It also runs in
+// another engine, so it can use nothing from outside but its argument.
+function timeReading(now) {
+  const { PACKET, layout, encode, decode } = globalThis.qrftGrid, cols = 414, rows = 256, scale = 4;
+  const lay = layout(cols, rows), packets = Array.from({ length: lay.packets }, (_, p) =>
+    new Uint8Array(PACKET).map((_, i) => Math.imul(p * PACKET + i + 1, 0x9e3779b1) >>> 24));
+  const cells = encode(lay, packets), width = cols * scale, height = rows * scale;
+  const data = new Uint8ClampedArray(width * height * 4);
+  for (let i = 0; i < width * height; i++) {
+    const c = cells[Math.floor(i / width / scale) * cols + Math.floor(i % width / scale)];
+    for (let k = 0; k < 3; k++) data[i * 4 + k] = c >> k & 1 ? 255 : 0;
+  }
+  const times = Array.from({ length: 30 }, () => {
+    const began = now();
+    decode({ width, height, data }, { lay, h: [scale, 0, 0, 0, scale, 0, 0, 0] });
+    return now() - began;
+  });
+  return times.slice(-11).sort((a, b) => a - b)[5]; // the first ones are slow while the engine warms up
+}
+
+// Every iPhone browser runs on Safari's engine, which can be far slower than
+// Node's at the same code. Macs come with it, so compare the two there.
+function testSpeed() {
+  const jsc = '/System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc';
+  if (!fs.existsSync(jsc)) return console.log("speed in Safari's engine: skipped, this needs a Mac");
+  const script = `print((${timeReading})(() => preciseTime() * 1000))`;
+  const safari = Number(execFileSync(jsc, [`${__dirname}/web/grid.js`, '-e', script], { encoding: 'utf8', timeout: 30000 }));
+  const node = timeReading(() => performance.now());
+  console.log(`reading a grid: ${safari.toFixed(0)} ms in Safari's engine, ${node.toFixed(0)} ms in Node`);
+  assert(safari < node * 2, "reading a grid is slow in Safari's engine, so it will be on iPhones");
+}
+
 // Simulates a receiver watching the sender try each setting.
 function testTuning() {
   const { STANDARD, SETTINGS, STEP_MS, Tuner } = qrftTune;
@@ -195,6 +228,7 @@ async function testTransfer({ label, data, start = 0, loss = 0, corrupt = 0, ban
   assert.equal(qrft.PACKET, PACKET);
   testReedSolomon();
   testGrid();
+  testSpeed();
   testTuning();
   testPractice();
   testOrder();

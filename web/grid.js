@@ -434,8 +434,7 @@
     const colSpan = spans(xs, cols), rowSpan = spans(ys, rows);
 
     // Samples the picture twice per cell in each direction, as light (blur mixes
-    // light, not pixel values), scaled so that local white is 1. This and the
-    // loops below are the innermost ones, so they keep to local variables.
+    // light, not pixel values), scaled so that local white is 1.
     const LIGHT = CURVES[curve];
     const W = cols * 2, H = rows * 2, plane = new Float32Array(W * H * 3);
     const line = new Float32Array(xs.length * F), across = new Float32Array(cols * 5);
@@ -453,18 +452,7 @@
           }
         }
       }
-      for (let x = 0, n = y * W * 3; x < W; x++, n += 3) {
-        const o = (x >> 1) * 5, u = x / 2 + 0.25 + across[o], v = y / 2 + 0.25 + across[o + 1];
-        const w = 1 / (h6 * u + h7 * v + 1);
-        let X = (h0 * u + h1 * v + h2) * w - 0.5, Y = (h3 * u + h4 * v + h5) * w - 0.5;
-        X = X < 0 ? 0 : X > maxX ? maxX : X;
-        Y = Y < 0 ? 0 : Y > maxY ? maxY : Y;
-        const x0 = X | 0, y0 = Y | 0, fx = X - x0, fy = Y - y0, i = y0 * stride + x0 * 4, j = i + stride;
-        const d = fx * fy, b = fx - d, c = fy - d, a = 1 - fx - c;
-        plane[n] = (LIGHT[px[i]] * a + LIGHT[px[i + 4]] * b + LIGHT[px[j]] * c + LIGHT[px[j + 4]] * d) * across[o + 2];
-        plane[n + 1] = (LIGHT[px[i + 1]] * a + LIGHT[px[i + 5]] * b + LIGHT[px[j + 1]] * c + LIGHT[px[j + 5]] * d) * across[o + 3];
-        plane[n + 2] = (LIGHT[px[i + 2]] * a + LIGHT[px[i + 6]] * b + LIGHT[px[j + 2]] * c + LIGHT[px[j + 6]] * d) * across[o + 4];
-      }
+      sampleRow(plane, image, h, LIGHT, across, y, W);
     }
 
     // Blur and shake smear each cell into its neighbours. To undo that, learn how
@@ -519,6 +507,26 @@
     }
     if (missing === lay.packets) curve = (curve + 1) % CURVES.length;
     return packets;
+  }
+
+  // Fills in row y of the samples. This is the innermost loop. It has to be a
+  // function of its own, sharing no variables with others: inside decode() it ran
+  // about ten times slower in Safari's engine, which every iPhone browser uses.
+  function sampleRow(plane, { width, height, data: px }, h, light, across, y, W) {
+    const h0 = h[0], h1 = h[1], h2 = h[2], h3 = h[3], h4 = h[4], h5 = h[5], h6 = h[6], h7 = h[7];
+    const maxX = width - 1.001, maxY = height - 1.001, stride = width * 4;
+    for (let x = 0, n = y * W * 3; x < W; x++, n += 3) {
+      const o = (x >> 1) * 5, u = x / 2 + 0.25 + across[o], v = y / 2 + 0.25 + across[o + 1];
+      const w = 1 / (h6 * u + h7 * v + 1);
+      let X = (h0 * u + h1 * v + h2) * w - 0.5, Y = (h3 * u + h4 * v + h5) * w - 0.5;
+      X = X < 0 ? 0 : X > maxX ? maxX : X;
+      Y = Y < 0 ? 0 : Y > maxY ? maxY : Y;
+      const x0 = X | 0, y0 = Y | 0, fx = X - x0, fy = Y - y0, i = y0 * stride + x0 * 4, j = i + stride;
+      const d = fx * fy, b = fx - d, c = fy - d, a = 1 - fx - c;
+      plane[n] = (light[px[i]] * a + light[px[i + 4]] * b + light[px[j]] * c + light[px[j + 4]] * d) * across[o + 2];
+      plane[n + 1] = (light[px[i + 1]] * a + light[px[i + 5]] * b + light[px[j + 1]] * c + light[px[j + 5]] * d) * across[o + 3];
+      plane[n + 2] = (light[px[i + 2]] * a + light[px[i + 6]] * b + light[px[j + 2]] * c + light[px[j + 6]] * d) * across[o + 4];
+    }
   }
 
   // How much light each pixel value stands for. Cameras differ, and also blur the
