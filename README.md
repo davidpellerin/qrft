@@ -40,10 +40,10 @@ same while a file is sending. The result lasts until you close or reload the pag
 The sender can't tell when the phone has the whole file, so press **Done** when it
 does. You can then send another file at the same speed.
 
-In full screen the bar below the grid hides to fit more data. Move the mouse to bring
-it back. Press `?` for the other controls and details. The keys work whether or not it
-is open. To adjust the setting yourself: if the receiver reads few bands,
-press `[` for a coarser grid or `-` to slow down. If it reads them all, try `]` and
+Full screen shows only the grid, to fit as much data as possible. The keys still work:
+`Space` pauses, and `Esc` brings back the controls. Outside full screen, press `?` for
+the other controls and details. To adjust the setting yourself: if the receiver reads
+few bands, press `[` for a coarser grid or `-` to slow down. If it reads them all, try `]` and
 `+`. Press `R` to go back to the standard settings, or the last tested ones. None of
 these lose the progress made so far.
 
