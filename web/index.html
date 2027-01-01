@@ -10,11 +10,11 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
 <title>qrft</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23fff'/%3E%3Crect x='.5' y='.5' width='31' height='31' rx='6.5' fill='none' stroke='%23000' stroke-opacity='.15'/%3E%3Cpath fill='none' stroke='%23111' stroke-width='2.5' d='M7.25 7.25h6.5v6.5h-6.5zM18.25 7.25h6.5v6.5h-6.5zM7.25 18.25h6.5v6.5h-6.5z'/%3E%3Cpath fill='%23e5342b' d='M17 17h4.5v4.5H17z'/%3E%3Cpath fill='%232b5df5' d='M21.5 21.5H26V26h-4.5z'/%3E%3Cpath fill='%2312a150' d='M21.5 17H26v4.5h-4.5z'/%3E%3Cpath fill='%23f2b705' d='M17 21.5h4.5V26H17z'/%3E%3C/svg%3E"> <!-- the same logo as on the page -->
 <style>
-  /* Always light, to match the sending screen, which has to be white. Only the camera's screen is dark. */
-  :root { color-scheme: light; --bg: light-dark(#f7f7f8, #0a0a0a); --card: light-dark(#fff, #171717); --raised: light-dark(#ececef, #262626); --line: light-dark(#dcdce0, #2c2c2c); --dim: light-dark(#63636b, #9a9aa2); --accent: #2b5df5; --ok: light-dark(#14783c, #5fd38d); --bad: light-dark(#b3261e, #ff8a80); }
+  /* The same in light and dark mode. The sending screen has to be white, and the camera's screen is dark. */
+  :root { color-scheme: light; --line: light-dark(#dcdce0, #2c2c2c); --accent: #2b5df5; --ok: light-dark(#14783c, #5fd38d); --bad: light-dark(#b3261e, #ff8a80); }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
-  body { color: light-dark(#18181b, #f4f4f5); background: var(--bg); font: 16px/1.5 system-ui, sans-serif; margin: 0; min-height: 100dvh; display: flex; flex-direction: column; }
+  body { color: light-dark(#18181b, #f4f4f5); background: #000; font: 16px/1.5 system-ui, sans-serif; margin: 0; min-height: 100dvh; display: flex; flex-direction: column; }
   button, select, a.button { font: inherit; padding: .5rem 1rem; border: 1px solid var(--line); border-radius: 8px; background: none; color: inherit; text-decoration: none; max-width: 100%; }
   button { cursor: pointer; }
   button:hover { border-color: currentColor; }
@@ -22,8 +22,6 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
   .primary:disabled { opacity: .4; cursor: default; }
   .primary:hover:enabled, a.primary:hover { background: light-dark(#333, #fff); border-color: transparent; }
   .icon { width: 1.25em; height: 1.25em; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
-  .dim { color: var(--dim); }
   :focus-visible { outline: 2px solid light-dark(#1a5fd0, #8ab4f8); outline-offset: 2px; }
 
   /* --- Sending --- */
@@ -104,10 +102,11 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
   .row { align-items: center; display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
 
   /* --- The page itself --- */
-  #hero { padding: calc(env(safe-area-inset-top) + 1.25rem) clamp(1.25rem, 5vw, 6rem) 0; color: #111; background: linear-gradient(#5ea6f0, #a5d6f7 52%, #ffdcb8 86%, var(--bg)); overflow: hidden; }
+  #bar { padding: calc(env(safe-area-inset-top) + .75rem) clamp(1.25rem, 5vw, 6rem) .75rem; color: #f4f4f5; background: #000; }
+  #bar h1 { display: flex; align-items: center; gap: .6rem; max-width: 84rem; margin: 0 auto; font-size: 1.3rem; font-weight: 700; line-height: 1; letter-spacing: -.02em; }
+  #bar svg { width: 2rem; height: 2rem; }
+  #hero { padding: 2rem clamp(1.25rem, 5vw, 6rem) 0; color: #111; background: linear-gradient(#5ea6f0, #a5d6f7 52%, #ffdcb8 92%); overflow: hidden; }
   .over #hero { box-shadow: inset 0 0 0 6px var(--accent); } /* a file is being dragged over the page */
-  #hero h1 { display: flex; align-items: center; gap: .6rem; max-width: 84rem; margin: 0 auto 1.25rem; font-size: 1.3rem; font-weight: 700; line-height: 1; letter-spacing: -.02em; }
-  #hero h1 svg { width: 2rem; height: 2rem; }
   #hero > div { max-width: 84rem; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: center; gap: clamp(1rem, 3vw, 3rem); }
   #pitch, #received { display: grid; justify-items: start; gap: 1.25rem; }
   #lead { padding-bottom: 2rem; }
@@ -131,35 +130,28 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
   #scene:not(.done) .after, #scene.done .before { visibility: hidden; }
   @media (pointer: coarse) { #pitch .button.receive { order: -1; color: #fff; background: #111; } #pitch .primary { color: #111; background: #fff; } } /* most likely why a phone is here, so it leads and looks it */
   @media (orientation: portrait), (max-width: 50rem) { #hero > div { grid-template-columns: minmax(0, 1fr); } #lead { padding-bottom: 0; } #scene { max-width: 40rem; margin: 0 auto; } }
-  .eyebrow { font: 600 .8rem/1 ui-monospace, monospace; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); margin: 0; }
-  .eyebrow::before { content: ""; display: inline-block; width: .55em; height: .55em; margin-right: .7em; background: #2b5df5; }
-  #how { max-width: 64rem; margin: 0 auto; padding: clamp(2rem, 7vh, 4rem) 1.25rem 0; }
-  #questions .eyebrow { margin-bottom: 1rem; }
-  #questions .eyebrow::before { background: #12a150; }
-  #steps { list-style: none; max-width: 64rem; margin: 0 auto; padding: 1.5rem 1.25rem 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1.5rem 2.5rem; counter-reset: step; }
-  #steps li { counter-increment: step; }
-  #steps li::before { content: counter(step); display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; color: #fff; background: #2b5df5; font-weight: 600; }
-  #steps li:nth-child(2)::before { color: #111; background: #f2b705; }
-  #steps li:nth-child(3)::before { background: #12a150; }
-  #steps h3 { margin: .7rem 0 .2rem; font-size: 1.25rem; letter-spacing: -.02em; }
-  #steps p { margin: 0; color: var(--dim); }
-  #steps p b { color: #18181b; }
-  #questions { width: 100%; max-width: 41rem; margin: 0 auto; padding: clamp(2rem, 7vh, 4rem) 1rem 2rem; }
-  #home details { padding: 0 1.1rem; }
-  #home details + details { margin-top: .5rem; }
-  #home summary { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .8rem 0; font-weight: 600; cursor: pointer; list-style: none; }
-  #home summary::-webkit-details-marker { display: none; }
-  #home summary::after { content: "+"; flex: none; font-size: 1.35rem; font-weight: 400; line-height: 1; color: #2b5df5; transition: transform .2s; }
-  #home details:nth-of-type(4n+2) summary::after { color: #e5342b; }
-  #home details:nth-of-type(4n+3) summary::after { color: #12a150; }
-  #home details:nth-of-type(4n+4) summary::after { color: #c79400; }
-  #home details[open] summary::after { transform: rotate(45deg); }
-  @media (prefers-reduced-motion: reduce) { #home summary::after { transition: none; } }
-  #home details > :last-child { margin-bottom: 1rem; }
-  #home details > p { margin: 0 0 .6rem; }
-  #questions a { color: inherit; }
-  #home footer { display: flex; flex-wrap: wrap; gap: 2px 14px; padding: 1.25rem 0 0; font: inherit; font-size: .85rem; justify-content: center; }
-  kbd { font: .85em ui-monospace, monospace; padding: .1em .4em; border-radius: 4px; background: var(--raised); }
+  /* Below the picture, black like the bar. */
+  #questions, #home footer { padding-inline: clamp(1.25rem, 5vw, 6rem); color: #b4b4bd; background: #000; color-scheme: dark; }
+  #questions { padding-block: clamp(3.5rem, 8vw, 7rem); }
+  #questions > div { max-width: 84rem; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 2rem clamp(1rem, 4vw, 4rem); }
+  #questions h2 { margin: 0; color: #f4f4f5; font-size: clamp(2rem, 3.6vw, 3.25rem); font-weight: 800; line-height: 1.05; letter-spacing: -.04em; }
+  #questions details { border-top: 1px solid #303036; }
+  #questions details:last-child { border-bottom: 1px solid #303036; }
+  #questions summary { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1.15rem 0; color: #f4f4f5; font-size: 1.2rem; font-weight: 600; letter-spacing: -.015em; cursor: pointer; list-style: none; }
+  #questions summary::-webkit-details-marker { display: none; }
+  #questions summary::after { content: ""; flex: none; width: .6rem; height: .6rem; margin-right: .3rem; border: solid; border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .2s; }
+  #questions details[open] summary::after { transform: rotate(-135deg); }
+  #questions p { max-width: 42rem; margin: 0 0 .7rem; text-wrap: pretty; }
+  #questions details > :last-child { margin-bottom: 1.5rem; }
+  #questions b, #questions kbd { color: #fff; }
+  #home a { color: inherit; }
+  #home footer { padding-block: 1.75rem calc(env(safe-area-inset-bottom) + 1.75rem); border-top: 1px solid #303036; font-size: .9rem; }
+  #home footer > div { max-width: 84rem; margin: 0 auto; display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; }
+  #home footer span:first-child { margin-right: auto; }
+  #home :is(#questions, footer) :focus-visible { outline-color: #8ab4f8; }
+  @media (max-width: 50rem) { #questions > div { grid-template-columns: minmax(0, 1fr); } }
+  @media (prefers-reduced-motion: reduce) { #questions summary::after { transition: none; } }
+  kbd { font: .85em ui-monospace, monospace; padding: .1em .4em; border-radius: 4px; background: #2a2a30; }
 
   /* While scanning, the camera fills the window above the status panel.
      Upright, nothing covers the picture except the guide and a short hint. */
@@ -262,8 +254,8 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
   </div>
 </section>
 <div id="home">
+  <header id="bar"><h1><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#fff"/><rect x=".5" y=".5" width="31" height="31" rx="6.5" fill="none" stroke="#000" stroke-opacity=".15"/><path fill="none" stroke="#111" stroke-width="2.5" d="M7.25 7.25h6.5v6.5h-6.5zM18.25 7.25h6.5v6.5h-6.5zM7.25 18.25h6.5v6.5h-6.5z"/><path fill="#e5342b" d="M17 17h4.5v4.5H17z"/><path fill="#2b5df5" d="M21.5 21.5H26V26h-4.5z"/><path fill="#12a150" d="M21.5 17H26v4.5h-4.5z"/><path fill="#f2b705" d="M17 21.5h4.5V26H17z"/></svg>qrft</h1></header>
   <section id="hero">
-    <h1><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#fff"/><rect x=".5" y=".5" width="31" height="31" rx="6.5" fill="none" stroke="#000" stroke-opacity=".15"/><path fill="none" stroke="#111" stroke-width="2.5" d="M7.25 7.25h6.5v6.5h-6.5zM18.25 7.25h6.5v6.5h-6.5zM7.25 18.25h6.5v6.5h-6.5z"/><path fill="#e5342b" d="M17 17h4.5v4.5H17z"/><path fill="#2b5df5" d="M21.5 21.5H26V26h-4.5z"/><path fill="#12a150" d="M21.5 17H26v4.5h-4.5z"/><path fill="#f2b705" d="M17 21.5h4.5V26H17z"/></svg>qrft</h1>
     <div>
     <div id="lead">
     <div id="pitch">
@@ -345,43 +337,43 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
       </g>
     </svg>
   </div></section>
-  <h2 class="eyebrow" id="how">How it works</h2>
-  <ol id="steps">
-    <li><h3>Pick a file</h3><p>On the sending device, press <b>Send a file</b> and pick one, up to 256 MB, or drop it on this page. It starts sending right away.</p></li>
-    <li><h3>Point a camera at it</h3><p>On the receiving device, open this page and tap <b>Receive a file</b>. Turn a phone sideways and fit all four corners of the code in view.</p></li>
-    <li><h3>Save it</h3><p>Hold steady until it finishes, then save the file.</p></li>
-  </ol>
-  <div id="questions">
-  <h2 class="eyebrow">Questions</h2>
-  <details class="card" open>
+  <section id="questions"><div>
+  <h2>Questions</h2>
+  <div>
+  <details open>
     <summary>Is it private?</summary>
     <p>Yes. It runs entirely in your browser. Files are never uploaded, and the camera picture never leaves your device. We don't even have analytics or trackers on this website, and it sets no cookies.</p>
     <p>Two things to know: anyone who can film the sending screen can read the file too, and the site is hosted on GitHub Pages, so GitHub can see that you opened it, as any web host can.</p>
   </details>
-  <details class="card">
+  <details>
     <summary>Is it safe?</summary>
     <p>There is nothing to install, and all the <a href="https://github.com/davidpellerin/qrft">source code</a> is public. Once the page has loaded, you can go offline and it still works.</p>
     <p>qrft doesn't check files for viruses, though. As with any download, only open files from people you trust.</p>
   </details>
-  <details class="card">
+  <details>
+    <summary>How big can a file be?</summary>
+    <p>Up to 256 MB. Press <b>Send a file</b> to pick one, or drop it on this page. It starts sending right away.</p>
+  </details>
+  <details>
     <summary>What if it's slow or gets stuck?</summary>
-    <p>Fill the camera's view with the code, and use full screen on the sender. If it still struggles, press <kbd>[</kbd> on the sender for a coarser grid or <kbd>-</kbd> to slow down. If it's going well, <kbd>]</kbd> and <kbd>+</kbd> do the opposite.</p>
+    <p>Turn the phone sideways, fit all four corners of the code in view, and fill as much of the view with it as you can. Use full screen on the sender. If it still struggles, press <kbd>[</kbd> on the sender for a coarser grid or <kbd>-</kbd> to slow down. If it's going well, <kbd>]</kbd> and <kbd>+</kbd> do the opposite.</p>
     <p>Changing these keeps the progress made so far. <b>Details</b> on the receiver shows how much of each grid it reads.</p>
   </details>
-  <details class="card">
+  <details>
     <summary>Can I tell people what they're downloading?</summary>
     <p>Yes. In a wide window, a sidebar next to the code shows the file's name, size and checksum, and a QR code that opens this page. Press <kbd>S</kbd> while sending to hide it. Full screen hides it too, and sends faster.</p>
   </details>
-  <details class="card">
+  <details>
     <summary>What are the sender's keyboard shortcuts?</summary>
     <p><kbd>F</kbd> full screen · <kbd>S</kbd> sidebar · <kbd>Space</kbd> pause · <kbd>[</kbd> <kbd>]</kbd> coarser or denser · <kbd>-</kbd> <kbd>+</kbd> slower or faster · <kbd>0</kbd> reset · <kbd>?</kbd> grid and speed settings</p>
   </details>
-  <details class="card">
+  <details>
     <summary>How do I know the file arrived intact?</summary>
     <p>The receiver checks the file's SHA-256 checksum before offering to save it. Both devices show the checksum, so you can compare them.</p>
   </details>
-  <footer class="dim"><span>qrft — QR file transfer</span><a href="https://github.com/davidpellerin/qrft">Source code</a><span>Version {{VERSION}}</span></footer>
   </div>
+  </div></section>
+  <footer><div><span>qrft — QR file transfer</span><a href="https://github.com/davidpellerin/qrft">Source code</a><span>Version {{VERSION}}</span></div></footer>
 </div>
 <script id="lib-zxing">/*{{ZXING}}*/</script>
 <script id="lib-protocol">/*{{PROTOCOL}}*/</script>
