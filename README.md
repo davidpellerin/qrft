@@ -7,7 +7,7 @@ a camera and rebuilds the file. The file never touches a network.
 **Open it on both devices:** https://davidpellerin.github.io/qrft/
 
 It is a single page. **Send a file** lets you choose a file and starts sending it, and
-**Receive a file** starts the camera. Below them are how it works, tips and the version.
+**Receive a file** starts the camera. Below them are questions and answers, and the version.
 
 Building needs [Node](https://nodejs.org) and nothing else. With
 [just](https://just.systems) installed, `just` lists all the commands:
