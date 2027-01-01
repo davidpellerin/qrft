@@ -44,7 +44,7 @@ function prepare() {
 // --- Sidebar ---
 //
 // Tells people what they are getting and how. Full screen hides it.
-const SITE = 'https://davidpellerin.github.io/qrft/';
+const SITE = 'https://qrft.me/';
 
 function fillSidebar({ name, size: bytes, encoder }) {
   // A long name loses its middle, never its ending, which says what the file is.

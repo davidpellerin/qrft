@@ -4,7 +4,7 @@ Sends a file from a screen to a camera, using nothing but a web page. The
 sender turns a file into an animated QR-like code. The receiver watches it through
 a camera and rebuilds the file. The file never touches a network.
 
-**Open it on both devices:** https://davidpellerin.github.io/qrft/
+**Open it on both devices:** https://qrft.me/
 
 It is a single page. **Send a file** lets you choose a file and starts sending it, and
 **Receive a file** starts the camera. Below them are questions and answers, and the version.
