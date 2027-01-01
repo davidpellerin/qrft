@@ -135,6 +135,9 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
   #questions { padding-block: clamp(3.5rem, 8vw, 7rem); }
   #questions > div { max-width: 84rem; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 2rem clamp(1rem, 4vw, 4rem); }
   #questions h2 { margin: 0; color: #f4f4f5; font-size: clamp(2rem, 3.6vw, 3.25rem); font-weight: 800; line-height: 1.05; letter-spacing: -.04em; }
+  #questions > div { grid-template-rows: auto 1fr; }
+  #questions h2 + div { grid-column: 2; grid-row: 1 / 3; }
+  #site-code { align-self: start; justify-self: start; display: block; width: 10rem; height: auto; border-radius: .75rem; background: #fff; }
   #questions details { border-top: 1px solid #303036; }
   #questions details:last-child { border-bottom: 1px solid #303036; }
   #questions summary { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1.15rem 0; color: #f4f4f5; font-size: 1.2rem; font-weight: 600; letter-spacing: -.015em; cursor: pointer; list-style: none; }
@@ -149,7 +152,7 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
   #home footer > div { max-width: 84rem; margin: 0 auto; display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; }
   #home footer span:first-child { margin-right: auto; }
   #home :is(#questions, footer) :focus-visible { outline-color: #8ab4f8; }
-  @media (max-width: 50rem) { #questions > div { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 50rem) { #questions > div { grid-template-columns: minmax(0, 1fr); } #questions h2 + div { grid-column: auto; grid-row: auto; } } /* the code goes last */
   @media (prefers-reduced-motion: reduce) { #questions summary::after { transition: none; } }
   kbd { font: .85em ui-monospace, monospace; padding: .1em .4em; border-radius: 4px; background: #2a2a30; }
 
@@ -372,6 +375,7 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
     <p>The receiver checks the file's SHA-256 checksum before offering to save it. Both devices show the checksum, so you can compare them.</p>
   </details>
   </div>
+  <svg id="site-code" role="img" aria-label="QR code that opens qrft.me" shape-rendering="crispEdges"><path id="site-path"/></svg>
   </div></section>
   <footer><div><span>qrft — QR file transfer</span><a href="https://github.com/davidpellerin/qrft">Source code</a><span>Version {{VERSION}}</span></div></footer>
 </div>
