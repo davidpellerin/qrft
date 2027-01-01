@@ -5,7 +5,7 @@ const ctx = canvas.getContext('2d', { alpha: false });
 const BORDER = 3; // white cells around the grid
 const STANDARD = [400, 10]; // columns and grids per second. Works well on an iPhone 16 and 17
 let [cols, fps] = STANDARD;
-let file = null; // { name, encoder } being sent
+let file = null; // { name, size, encoder } while sending
 let view = null, viewKey = '', seq = 0, paused = false, next = null, wakeLock = null;
 
 // Sizes the grid to the window, using a whole number of device pixels per cell.
@@ -54,12 +54,10 @@ function fillSidebar({ name, size: bytes, encoder }) {
 }
 
 // The link has to work on a phone, so this page's own address only counts on the web.
-// It skips the landing page if there is room in the code to say so.
 function drawLink() {
   const own = location.origin + location.pathname;
   const link = own.startsWith('https:') && own.length <= qrftGrid.LINK_MAX ? own : SITE;
-  const direct = `${link}#receive`;
-  const code = qrftGrid.qrLink(direct.length <= qrftGrid.LINK_MAX ? direct : link), N = qrftGrid.LINK;
+  const code = qrftGrid.qrLink(link), N = qrftGrid.LINK;
   let path = '';
   code.forEach((black, i) => { if (black) path += `M${i % N} ${Math.floor(i / N)}h1v1h-1z`; });
   $('link-code').setAttribute('viewBox', `0 0 ${N} ${N}`);
@@ -187,16 +185,11 @@ function showState() {
 async function run(mine) {
   let due = performance.now();
   while (file === mine) {
-    if (mode !== 'send') { // nobody can see the grid, so wait rather than send
-      await new Promise(r => setTimeout(r, 100));
-      continue;
-    }
     if (!paused || !next) next = prepare();
     // Always wait for at least one screen refresh. Otherwise a grid that takes too
     // long to prepare would leave the browser no time to draw or notice clicks.
     do await new Promise(requestAnimationFrame); while (performance.now() < due - 4);
     if (file !== mine) return;
-    if (mode !== 'send') continue;
     due = Math.max(due + 1000 / fps, performance.now());
     if (next) draw(next);
     report();
@@ -204,22 +197,16 @@ async function run(mine) {
   }
 }
 
-function message(text, bad = false) {
-  $('message').textContent = text;
-  $('message').className = bad ? 'bad' : '';
-}
-
-let opening = 0;
 async function open(chosen) {
-  const { name } = chosen, mine = ++opening;
+  const { name } = chosen, mine = ++task;
   message(`Preparing ${name}…`);
   try {
     if (chosen.size > qrft.MAX_FILE) throw new Error('files can be at most 256 MB');
     const encoder = await qrft.Encoder.create(name, new Uint8Array(await chosen.arrayBuffer()));
-    if (mine !== opening) return; // another file was chosen meanwhile
+    if (mine !== task) return;
     begin({ name, encoder, size: chosen.size });
   } catch (err) {
-    if (mine !== opening) return;
+    if (mine !== task) return;
     message(`Could not open ${name}: ${err.message}`, true);
   }
 }
@@ -236,30 +223,17 @@ function begin(sending) {
   showState();
   fillSidebar(file);
   showHash($('send-hash'), file.encoder.sha256);
-  sky.stop();
-  $('picker').hidden = true;
-  $('sender').hidden = false;
-  if (mode === 'send') show(); // another tab may have been chosen meanwhile
-  run(file).catch(err => { close(); fullScreen(false); message(`Stopped: ${err.message}`, true); });
+  show('sending');
+  keepAwake();
+  run(file).catch(err => { close(); message(`Stopped: ${err.message}`, true); });
 }
 
 function close() {
   file = next = null;
-  $('sender').hidden = true;
-  $('picker').hidden = false;
-  hide();
-  if (mode === 'send') sky.fly();
-}
-
-// Gives the window over to the grid, and back.
-function show() {
-  document.body.classList.add('sending');
-  keepAwake();
-}
-function hide() {
-  document.body.classList.remove('sending');
   if (wakeLock) wakeLock.release();
   wakeLock = null;
+  fullScreen(false);
+  show('home');
 }
 
 // Full screen shows nothing but the grid, and fits more rows in it. It's up to the
@@ -281,7 +255,7 @@ async function keepAwake() {
   } catch {}
 }
 document.addEventListener('visibilitychange', () => {
-  if (file && mode === 'send' && document.visibilityState === 'visible') keepAwake();
+  if (file && document.visibilityState === 'visible') keepAwake();
 });
 
 // In full screen, the controls show for a moment after the mouse moves, or a tap.
@@ -302,7 +276,7 @@ function showSettings(on) {
 }
 
 function press(key) {
-  if (!file || mode !== 'send') return false;
+  if (!file) return false;
   if (key === '?') showSettings($('settings').hidden);
   else if (key === 'Escape' && !$('settings').hidden) showSettings(false);
   else if (key === ' ') paused = !paused;
@@ -336,12 +310,8 @@ for (const button of document.querySelectorAll('[data-key]')) {
   };
 }
 $('full').hidden = !document.fullscreenEnabled; // iPhones don't have it
-document.body.classList.toggle('no-full', !document.fullscreenEnabled);
-$('done').onclick = () => {
-  close();
-  fullScreen(false);
-};
-$('choose').onclick = () => $('file').click();
+$('done').onclick = close;
+$('send').onclick = () => $('file').click();
 $('file').onchange = e => {
   const [chosen] = e.target.files;
   e.target.value = ''; // so choosing the same file again still counts
@@ -350,33 +320,18 @@ $('file').onchange = e => {
 drawLink();
 addEventListener('dragover', e => {
   e.preventDefault();
-  $('picker').classList.add('over');
+  document.body.classList.toggle('over', !file);
 });
-addEventListener('dragleave', () => $('picker').classList.remove('over'));
+addEventListener('dragleave', () => document.body.classList.remove('over'));
 addEventListener('drop', e => {
   e.preventDefault();
-  $('picker').classList.remove('over');
+  document.body.classList.remove('over');
   const { files } = e.dataTransfer;
   if (!files.length || document.body.classList.contains('scanning')) return;
-  switchTo('send');
   if (files.length > 1) {
     if (!file) message('One file at a time. Zip them together first.', true);
   } else {
-    close();
-    fullScreen(false);
+    if (file) close();
     open(files[0]);
   }
 });
-
-// The file stays while another tab is open, and carries on from the same place.
-modes.send = {
-  enter() {
-    if (file) show();
-    else sky.fly();
-  },
-  leave() {
-    hide();
-    sky.stop();
-    fullScreen(false);
-  },
-};

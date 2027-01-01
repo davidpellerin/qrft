@@ -87,7 +87,7 @@ async function testCodes() {
     const code = qrCode(text);
     assert.equal(await scan((x, y) => code[y * 21 + x], 21), text);
   }
-  for (const text of ['https://davidpellerin.github.io/qrft/#receive', 'https://a.example/'.padEnd(LINK_MAX, 'x')]) {
+  for (const text of ['https://davidpellerin.github.io/qrft/', 'https://a.example/'.padEnd(LINK_MAX, 'x')]) {
     const code = qrLink(text);
     assert.equal(await scan((x, y) => code[y * LINK + x], LINK), text);
   }
@@ -100,7 +100,7 @@ function testPages() {
     const ids = [...page.matchAll(/<[^<>]*\sid="([^"]+)"/g)].map(m => m[1]);
     assert.equal(new Set(ids).size, ids.length, `${name} uses an id twice`);
     const scripts = [...page.matchAll(/<script[^>]*>([^]*?)<\/script>/g)];
-    assert(name === 'send.html' || scripts.length >= 6, `${name} is missing scripts`);
+    assert(name === 'send.html' || scripts.length >= 5, `${name} is missing scripts`);
     for (const [, code] of scripts) new vm.Script(code, { filename: name });
   }
 }
