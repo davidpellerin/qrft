@@ -24,7 +24,7 @@ function buildPages() {
   });
   // A short code that changes whenever the page does.
   const version = createHash('sha256').update(page).digest('hex').slice(0, 6);
-  return { 'index.html': page.replace('{{VERSION}}', version), 'send.html': read('send.html') };
+  return { 'index.html': page.replaceAll('{{VERSION}}', version), 'send.html': read('send.html') };
 }
 
 module.exports = { buildPages };

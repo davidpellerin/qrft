@@ -141,11 +141,16 @@ function report() {
 async function run(mine) {
   let due = performance.now();
   while (file === mine) {
+    if (mode !== 'send') { // nobody can see the grid, so wait rather than send
+      await new Promise(r => setTimeout(r, 100));
+      continue;
+    }
     if (!paused || !next) next = prepare();
     // Always wait for at least one screen refresh. Otherwise a grid that takes too
     // long to prepare would leave the browser no time to draw or notice clicks.
     do await new Promise(requestAnimationFrame); while (performance.now() < due - 4);
     if (file !== mine) return;
+    if (mode !== 'send') continue;
     due = Math.max(due + 1000 / fps, performance.now());
     if (next) draw(next);
     report();
@@ -185,9 +190,8 @@ function begin(sending) {
   showHelp(false);
   $('send-hash').textContent = `SHA-256 ${file.encoder.sha256}`;
   $('picker').hidden = true;
-  document.body.classList.add('sending');
   $('sender').hidden = false;
-  keepAwake();
+  if (mode === 'send') show(); // another tab may have been chosen meanwhile
   run(file).catch(err => { close(); fullScreen(false); message(`Stopped: ${err.message}`, true); });
 }
 
@@ -195,6 +199,15 @@ function close() {
   file = next = null;
   $('sender').hidden = true;
   $('picker').hidden = false;
+  hide();
+}
+
+// Gives the window over to the grid, and back.
+function show() {
+  document.body.classList.add('sending');
+  keepAwake();
+}
+function hide() {
   document.body.classList.remove('sending');
   if (wakeLock) wakeLock.release();
   wakeLock = null;
@@ -220,7 +233,7 @@ async function keepAwake() {
   } catch {}
 }
 document.addEventListener('visibilitychange', () => {
-  if (file && document.visibilityState === 'visible') keepAwake();
+  if (file && mode === 'send' && document.visibilityState === 'visible') keepAwake();
 });
 
 // Opens below the grid, never over it, so the phone can keep reading.
@@ -230,7 +243,7 @@ function showHelp(on) {
 }
 
 function press(key) {
-  if (!file) return false;
+  if (!file || mode !== 'send') return false;
   if (key === '?') showHelp($('help').hidden);
   else if (key === 'Escape' && !$('help').hidden) showHelp(false);
   else if (key === ' ') paused = !paused;
@@ -291,11 +304,13 @@ addEventListener('drop', e => {
   }
 });
 
+// The file stays while another tab is open, and carries on from the same place.
 modes.send = {
+  enter() {
+    if (file) show();
+  },
   leave() {
-    opening++; // a file still being prepared must not start sending
-    message('');
-    close();
+    hide();
     fullScreen(false);
   },
 };
