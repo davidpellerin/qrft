@@ -48,8 +48,6 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
   #choose .icon { width: 4rem; height: 4rem; padding: 1.1rem; margin-bottom: .75rem; border-radius: 50%; color: var(--dim); background: var(--raised); }
   #choose b { max-width: 100%; overflow-wrap: anywhere; font-size: 1.15rem; font-weight: 600; }
   @media (pointer: coarse) { .drop { display: none; } #choose .dim::first-letter { text-transform: uppercase; } }
-  #branding { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .5rem; }
-  #logo { max-width: 8rem; height: 2.6rem; object-fit: contain; padding: .25rem; background: #fff; border: 1px solid var(--line); border-radius: 8px; }
   #start-sending { min-width: 12rem; }
   #message { margin: 0; overflow-wrap: anywhere; }
   #message:empty { display: none; }
@@ -58,44 +56,66 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
   .sending { height: 100dvh; color: #111; background: #fff; overflow: hidden; color-scheme: light; }
   #sender { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
   #show { flex: 1; min-height: 0; display: flex; }
-  /* Sized by the window, to be read from across a room. */
-  #side { width: 25%; flex: none; display: flex; flex-direction: column; align-items: center; gap: 1.2vh; padding: 2vh 1.5vw 2vh .5vw; text-align: center; font-size: min(1.25vw, 2.2vh); line-height: 1.3; }
-  #side-info { flex: 1; min-height: 0; width: 100%; overflow: hidden; display: flex; flex-direction: column; justify-content: center; gap: 1.2vh; overflow-wrap: anywhere; }
-  #side-logo { max-width: 100%; height: 18vh; flex: 0 1 auto; min-height: 4vh; object-fit: contain; }
-  #side h2, #side p { margin: 0; }
-  #side h2 { font-size: 1.4em; line-height: 1.15; }
-  #show-file { flex: none; width: 100%; padding: 1vh .6vw; border: 2px solid #111; border-radius: 10px; }
-  #show-name { font-size: 1.25em; overflow-wrap: anywhere; }
-  #show-size { white-space: nowrap; color: #555; }
-  #show-file p { font-size: .8em; color: #555; }
-  #side #show-hash { display: grid; grid-template-columns: repeat(8, auto); justify-content: center; gap: 0 .45ch; margin: .3vh 0; font-size: min(.98vw, 2vh); font-weight: 600; color: #111; }
+  /* Sized by the window, to be read from across a room: --u is a hundredth of its width, or less if it is very wide.
+     Runs down the whole window, beside the footer too. */
+  #side { --u: min(1vw, 1.78vh); --rule: 1px solid #e2e2e6; position: absolute; inset: 0 0 0 auto; width: 25%; display: flex; flex-direction: column; gap: calc(1.2 * var(--u)); padding: calc(1.9 * var(--u)) calc(2 * var(--u)) calc(1.6 * var(--u)); border-left: var(--rule); font-size: calc(1.2 * var(--u)); line-height: 1.35; overflow-wrap: anywhere; }
+  #side h2, #side p, #side ol { margin: 0; padding: 0; }
+  #side-info { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: calc(.7 * var(--u)); }
+  #side h2 { font-size: calc(2.3 * var(--u)); line-height: 1.1; font-weight: 650; letter-spacing: -.025em; text-wrap: balance; }
+  #show-size { font-size: calc(1.35 * var(--u)); color: #55555d; }
+  #show-file, #side-steps { flex: none; padding-top: calc(1.2 * var(--u)); border-top: var(--rule); }
+  #side .note { font-size: calc(1 * var(--u)); color: #6b6b74; }
+  #show-hash { display: grid; grid-template-columns: repeat(8, auto); justify-content: start; gap: 0 calc(.45 * var(--u)); margin-top: calc(.2 * var(--u)); font-size: calc(.92 * var(--u)); line-height: 1.5; color: #3a3a41; }
   #show-hash span { margin: 0; }
-  #link-code { width: min(65%, 24vh); flex: none; }
-  #side #link-text { font-size: .75em; overflow-wrap: anywhere; }
-  #side ol { margin: 0; padding-left: 1.3em; text-align: left; }
+  #side-steps { display: grid; grid-template-columns: calc(11 * var(--u)) 1fr; align-items: center; gap: calc(1.5 * var(--u)); }
+  #link-code { display: block; width: 100%; }
+  #link-text { grid-column: 1 / -1; }
+  #side ol { display: grid; gap: calc(.75 * var(--u)); list-style: none; counter-reset: step; }
+  #side li { display: flex; gap: .6em; line-height: 1.25; counter-increment: step; }
+  #side li::before { content: counter(step); font-variant-numeric: tabular-nums; color: #6b6b74; }
   @media (orientation: portrait), (max-width: 45rem) { #side { display: none; } } /* no room */
-  #side-switch { display: flex; align-items: center; gap: .5rem; cursor: pointer; }
-  #side-on { width: 1.1rem; height: 1.1rem; margin: 0; accent-color: var(--accent); }
-  #side-fields { width: 100%; max-width: 26rem; display: grid; gap: .5rem; }
-  #side-fields > * { font: inherit; color: inherit; width: 100%; padding: .5rem .75rem; background: var(--card); border: 1px solid var(--line); border-radius: 8px; resize: vertical; }
   main { flex: 1; min-width: 0; min-height: 0; display: grid; place-items: center; }
   canvas { display: block; image-rendering: pixelated; }
-  footer { font: 13px/1.4 ui-monospace, monospace; padding: 0 12px calc(env(safe-area-inset-bottom) + 6px); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 14px; }
-  footer button { padding: 0 .5rem; }
-  .full { cursor: none; } /* nothing but the grid, to fit as much as possible */
-  #sender.full footer, .full #play { display: none; }
-  #play { position: absolute; inset: auto 0 0; height: 4px; background: #e4e4e8; } /* in the footer's padding, to take no room from the grid */
+  /* The controls, like a video player's. They sit under the grid, never over it, so that the phone can keep reading. */
+  #sender footer { position: relative; flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 0 .75rem; padding: 7px .6rem calc(env(safe-area-inset-bottom) + 4px); font-size: .85rem; font-variant-numeric: tabular-nums; }
+  #sender footer button { display: inline-grid; place-items: center; min-width: 2.5rem; height: 2.5rem; padding: 0; border: 0; border-radius: 8px; }
+  #sender footer button:hover { background: rgb(128 128 128 / .18); }
+  #sender footer [aria-pressed="true"], #sender footer [aria-expanded="true"] { color: var(--accent); }
+  #sender footer .icon { width: 1.4rem; height: 1.4rem; }
+  .solid { fill: currentColor; stroke-width: 1; }
+  #play { position: absolute; inset: 0 0 auto; height: 3px; background: #e1e1e6; overflow: hidden; }
   #play div { height: 100%; background: var(--accent); transform: scaleX(0); transform-origin: left; }
-  #full { font-weight: 600; color: #fff; background: #111; border-color: #111; }
-  footer kbd { font: inherit; color: #555; background: #eee; border-radius: 3px; padding: 0 .35em; }
-  #controls { display: flex; gap: 6px; }
-  @media (width < 45rem) { #send-status { flex-basis: 100%; text-align: center; } #send-status:empty { display: none; } }
-  /* The controls sit below the middle of the grid, whether or not there is a sidebar. */
-  @media (min-width: 45rem) { #sender footer { display: grid; grid-template-columns: 1fr auto 1fr; justify-content: normal; } #help { grid-column: 1 / -1; justify-content: center; } }
-  @media (orientation: landscape) and (width > 45rem) { #sender:has(#side:not([hidden])) footer { margin-right: 25%; } }
-  #send-status { min-width: 0; overflow-wrap: anywhere; }
-  #help { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding-top: 4px; }
-  #send-hash { overflow-wrap: anywhere; }
+  #transport, #tools, #settings, #settings > span { display: flex; align-items: center; gap: .15rem; }
+  #tools { grid-column: 3; justify-content: flex-end; }
+  #transport button, #tools button { flex: none; }
+  #send-status { min-width: 0; margin-left: .5rem; overflow-wrap: anywhere; line-height: 1.25; color: #5b5b63; }
+  #settings { grid-column: 2; grid-row: 1; gap: 1rem; color: #5b5b63; }
+  #settings > span button:first-of-type { margin-left: .4rem; }
+  #settings b { min-width: 3.4em; text-align: center; font-weight: 600; }
+  #sender #settings button { min-width: 2rem; height: 2rem; border: 1px solid #c9c9d0; }
+  #sender #settings #reset { padding: 0 .7rem; }
+  #sender.paused .pause, #sender:not(.paused) .resume, #sender.full .enter, #sender:not(.full) .leave { display: none; }
+  #settings #hash-row { display: none; }
+  @media (orientation: portrait), (max-width: 45rem) { #sidebar { display: none !important; } #settings #hash-row { display: block; text-align: center; overflow-wrap: anywhere; } }
+  @media (max-width: 60rem) { /* the settings get a row of their own */
+    #sender footer { grid-template-columns: 1fr auto; }
+    #tools { grid-column: 2; }
+    #settings { grid-column: 1 / -1; grid-row: 2; flex-wrap: wrap; justify-content: center; gap: .25rem 1rem; padding: .25rem 0; }
+  }
+  /* In full screen there is nothing but the grid. The controls come up when the mouse moves,
+     between the corners, which the phone needs to see. */
+  #sender.full { cursor: none; }
+  #sender.full.awake { cursor: auto; }
+  #sender.full footer { position: absolute; left: 50%; bottom: 1.5rem; transform: translateX(-50%); width: max-content; display: flex; padding: .3rem .6rem; border-radius: 2rem; color: #f4f4f5; background: #17171a; box-shadow: 0 4px 24px rgb(0 0 0 / .4); opacity: 0; pointer-events: none; transition: opacity .2s; }
+  #sender.full.awake footer, #sender.full footer:focus-within { opacity: 1; pointer-events: auto; }
+  #sender.full #send-status, #sender.full #settings { color: #b9b9c2; }
+  #sender.full #send-status { margin-right: .5rem; }
+  #sender.full #settings button { border-color: #55555c; }
+  #sender.full #more[aria-expanded="true"] { color: #8fb0ff; }
+  #sender.full #play, .full #side, .full #sidebar { display: none; }
+  @media (max-width: 60rem) { #sender.full #more, #sender.full #settings { display: none; } } /* would reach the corners */
+  @media (prefers-reduced-motion: reduce) { #sender.full footer { transition: none; } }
+  @media (orientation: landscape) and (width > 45rem) { #sender:not(.full):has(#side:not([hidden])) footer { margin-right: 25%; } #sender:not(.full):has(#side:not([hidden])) #show { padding-right: 25%; } }
 
   /* --- Receiving --- */
   #receive-page { width: 100%; max-width: 30rem; margin: 0 auto; padding: clamp(1rem, 6vh, 3rem) 1rem; }
@@ -127,7 +147,7 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
   #about-page ol { margin: 0; padding-left: 1.4rem; }
   #about-page li + li { margin-top: .3rem; }
   #about-page a { color: inherit; }
-  #about-page footer { padding: 1.25rem 0 0; font: inherit; font-size: .85rem; justify-content: center; }
+  #about-page footer { display: flex; flex-wrap: wrap; gap: 2px 14px; padding: 1.25rem 0 0; font: inherit; font-size: .85rem; justify-content: center; }
   kbd { font: .85em ui-monospace, monospace; padding: .1em .4em; border-radius: 4px; background: var(--raised); }
 
   /* While scanning, the camera fills the window above the status panel.
@@ -191,61 +211,49 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
     <span id="unchosen" class="dim"><span class="drop">or drop it here, </span>up to 256 MB</span>
   </button>
   <input id="file" type="file" hidden>
-  <div id="branding">
-    <img id="logo" alt="Your logo" hidden>
-    <button id="logo-add" title="Shown in the middle of the code, or in the sidebar">Add a logo (optional)</button>
-    <button id="logo-remove" hidden>Remove</button>
-    <input id="logo-file" type="file" accept="image/*" hidden>
-  </div>
-  <label id="side-switch"><input id="side-on" type="checkbox"> Show a details sidebar</label>
-  <div id="side-fields" hidden>
-    <input id="side-title" maxlength="50" placeholder="Title, such as your talk's name" aria-label="Title">
-    <textarea id="side-about" maxlength="80" rows="2" placeholder="What people are downloading" aria-label="Description"></textarea>
-  </div>
   <button id="start-sending" class="primary" disabled>Start</button>
   <p id="message" role="status"></p>
 </section>
 <section id="sender" hidden>
   <div id="show">
     <main id="main"><canvas id="canvas"></canvas></main>
-    <aside id="side" hidden>
+    <aside id="side">
       <div id="side-info">
-        <img id="side-logo" alt="" hidden>
-        <h2 id="show-title"></h2>
-        <p id="show-about"></p>
+        <h2 id="show-name"></h2>
+        <p id="show-size"></p>
       </div>
       <div id="show-file">
-        <b id="show-name"></b> <span id="show-size"></span>
-        <p>SHA-256 checksum</p>
+        <p class="note">SHA-256, verified by your phone</p>
         <p id="show-hash" class="hash"></p>
-        <p>Your phone verifies it and shows it at the end</p>
       </div>
-      <svg id="link-code" role="img" aria-label="QR code that opens this page" shape-rendering="crispEdges"><path id="link-path"/></svg>
-      <p id="link-text"></p>
-      <ol>
-        <li>Scan this code</li>
-        <li>Tap <b>Start camera</b></li>
-        <li>Point it sideways at the grid</li>
-      </ol>
+      <div id="side-steps">
+        <svg id="link-code" role="img" aria-label="QR code that opens this page" shape-rendering="crispEdges"><path id="link-path"/></svg>
+        <ol>
+          <li>Scan this code</li>
+          <li><span>Tap <b>Start camera</b></span></li>
+          <li>Point it sideways at the grid</li>
+        </ol>
+        <p id="link-text" class="note"></p>
+      </div>
     </aside>
   </div>
-  <div id="play" aria-hidden="true"><div id="played"></div></div>
   <footer>
-    <span id="send-status"></span>
-    <span id="controls">
-      <button data-key="f" id="full" title="Fits more data in each grid">Full screen <kbd>F</kbd></button>
-      <button data-key="s" title="Show or hide the details sidebar">Sidebar <kbd>S</kbd></button>
-      <button data-key=" ">Pause</button>
-      <button id="done" title="Stop sending and go back to choosing a file">Done</button>
-      <button data-key="?" id="more" aria-label="Controls and details" aria-expanded="false" aria-controls="help">?</button>
-    </span>
-    <div id="help" hidden>
-      <span id="details"></span>
-      <span>grid <button data-key="[">Coarser <kbd>[</kbd></button> <button data-key="]">Denser <kbd>]</kbd></button></span>
-      <span>speed <button data-key="-">Slower <kbd>-</kbd></button> <button data-key="+">Faster <kbd>+</kbd></button></span>
-      <button data-key="0" title="Back to the grid and speed the sender started with. Keeps the progress made so far.">Reset <kbd>0</kbd></button>
-      <span>pause <kbd>Space</kbd></span>
-      <span>SHA-256 <span id="send-hash" class="hash"></span></span>
+    <div id="play" aria-hidden="true"><div id="played"></div></div>
+    <div id="transport">
+      <button data-key=" " id="pause"><svg class="icon pause" viewBox="0 0 24 24" aria-hidden="true"><path class="solid" d="M6.5 5H10v14H6.5zM14 5h3.5v14H14z"/></svg><svg class="icon resume" viewBox="0 0 24 24" aria-hidden="true"><path class="solid" d="M7 4.5v15L19.5 12z"/></svg></button>
+      <button id="done" title="Stop and go back to choosing a file" aria-label="Stop"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect class="solid" x="6" y="6" width="12" height="12" rx="1.2"/></svg></button>
+      <span id="send-status"></span>
+    </div>
+    <div id="settings" hidden>
+      <span>Grid <button data-key="[" title="Coarser ([)" aria-label="Coarser grid">−</button><b id="show-cols"></b><button data-key="]" title="Denser (])" aria-label="Denser grid">+</button></span>
+      <span>Speed <button data-key="-" title="Slower (-)" aria-label="Slower">−</button><b id="show-fps"></b><button data-key="+" title="Faster (+)" aria-label="Faster">+</button></span>
+      <button data-key="0" id="reset" title="Back to the standard grid and speed (0). Keeps the progress made so far.">Reset</button>
+      <span id="hash-row">SHA-256 <span id="send-hash" class="hash"></span></span>
+    </div>
+    <div id="tools">
+      <button data-key="?" id="more" title="Grid and speed (?)" aria-label="Grid and speed" aria-expanded="false" aria-controls="settings"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
+      <button data-key="s" id="sidebar" title="Sidebar (S)" aria-label="Sidebar" aria-pressed="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M14.5 5v14"/></svg></button>
+      <button data-key="f" id="full"><svg class="icon enter" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><svg class="icon leave" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button>
     </div>
   </footer>
 </section>
@@ -287,7 +295,7 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
       <li>On the receiving device, open this page, choose <b>Receive</b>, tap <b>Start camera</b> and allow access.</li>
       <li>Turn the phone sideways and fit all four corners of the code in view.</li>
       <li>Hold steady until it finishes, then save the file.</li>
-      <li>Press <b>Done</b> on the sender. It can't tell when the file has arrived.</li>
+      <li>Press <b>Stop</b> on the sender. It can't tell when the file has arrived.</li>
     </ol>
   </details>
   <details class="card">
@@ -300,16 +308,12 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
     <p>Changing these keeps the progress made so far. <b>Details</b> on the receiver shows how much of each grid it reads.</p>
   </details>
   <details class="card">
-    <summary>Can I add my own logo?</summary>
-    <p>Yes. Choose <b>Add a logo</b> before you press <b>Start</b>, and it appears in the middle of the code. It makes sending about 10% slower. Your browser remembers it for next time.</p>
-  </details>
-  <details class="card">
     <summary>Can I tell people what they're downloading?</summary>
-    <p>Yes. Turn on <b>Show a details sidebar</b> before you press <b>Start</b>. Next to the code, it shows your logo, a title, a description, the file's name, size and checksum, and a QR code that opens this page. It makes sending about 20% slower. Press <kbd>S</kbd> while sending to show or hide it. It needs a wide window.</p>
+    <p>Yes. In a wide window, a sidebar next to the code shows the file's name, size and checksum, and a QR code that opens this page. Press <kbd>S</kbd> while sending to hide it. Full screen hides it too, and sends faster.</p>
   </details>
   <details class="card">
     <summary>What are the sender's keyboard shortcuts?</summary>
-    <p><kbd>F</kbd> full screen · <kbd>S</kbd> sidebar · <kbd>Space</kbd> pause · <kbd>[</kbd> <kbd>]</kbd> coarser or denser · <kbd>-</kbd> <kbd>+</kbd> slower or faster · <kbd>0</kbd> reset · <kbd>?</kbd> controls and details</p>
+    <p><kbd>F</kbd> full screen · <kbd>S</kbd> sidebar · <kbd>Space</kbd> pause · <kbd>[</kbd> <kbd>]</kbd> coarser or denser · <kbd>-</kbd> <kbd>+</kbd> slower or faster · <kbd>0</kbd> reset · <kbd>?</kbd> grid and speed settings</p>
   </details>
   <details class="card">
     <summary>How do I know the file arrived intact?</summary>

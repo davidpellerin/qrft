@@ -13,18 +13,12 @@
 // A picture grid gives up green, which makes up most of the brightness we see, to
 // show a picture. Its cells carry 2 bits each, and its QR codes end in " P".
 //
-// A grid can also leave a hole in the middle for a logo. No data goes there, so the
-// logo costs no error correction. The QR codes then end in " H" (or " G" in a
-// picture grid) and the hole's width and height, one base 36 digit each, in
-// fiftieths of the grid's.
-//
 // Packets fill the data cells in reading order, so each one is a horizontal
 // band that succeeds or fails alone. A packet is 4 interleaved RS(255,207)
 // codewords, each able to fix 24 wrong bytes.
 (function (root) {
   'use strict';
   const CORNER = 21, RESERVED = 24, SPACING = 14;
-  const MARGIN = 2; // white cells around a logo, so that blur can't mix it with the data
   const CODEWORDS = 4, CW_LEN = 255, PARITY = 48;
   const CODED = CODEWORDS * CW_LEN;
   const PACKET = CODEWORDS * (CW_LEN - PARITY); // bytes before error correction
@@ -141,39 +135,19 @@
     return Array.from({ length: steps + 1 }, (_, i) => 1 + Math.round(i * (n - 4) / steps));
   }
 
-  // Returns the size of hole that suits a logo of the given shape (width / height),
-  // as the two digits that go in the QR codes. It takes about a tenth of the grid.
-  function holeFor(cols, rows, shape) {
-    const wide = Math.min(Math.sqrt(0.08 * cols * rows * shape), 0.5 * cols, 0.4 * rows * shape);
-    const digit = (cells, all) => Math.min(35, Math.ceil((cells + 2 * MARGIN) / all * 50)).toString(36).toUpperCase();
-    return digit(wide, cols) + digit(wide / shape, rows);
-  }
-
-  // Returns the hole in cells. It stays clear of the corners, whatever the digits say.
-  function holeCells(cols, rows, hole) {
-    if (!hole) return null;
-    const [w, h] = [[cols, hole[0]], [rows, hole[1]]].map(([all, digit]) =>
-      Math.max(0, Math.min(all - 2 * RESERVED, Math.round(all * parseInt(digit, 36) / 50))));
-    return { x: (cols - w) >> 1, y: (rows - h) >> 1, w, h };
-  }
-
-  function layout(cols, rows, picture = false, hole = '') {
-    if (cachedLayout?.cols === cols && cachedLayout.rows === rows && cachedLayout.picture === picture &&
-      cachedLayout.hole === hole) return cachedLayout;
+  function layout(cols, rows, picture = false) {
+    if (cachedLayout?.cols === cols && cachedLayout.rows === rows && cachedLayout.picture === picture) return cachedLayout;
     const kind = new Uint8Array(cols * rows);
     const inCorner = (x, y) =>
       (x < RESERVED || x >= cols - RESERVED) && (y < RESERVED || y >= rows - RESERVED);
     for (let y = 0; y < rows; y++) {
       for (let x = 0; x < cols; x++) if (inCorner(x, y)) kind[y * cols + x] = FIXED;
     }
-    const gap = holeCells(cols, rows, hole);
-    const inGap = (x, y) => gap && x >= gap.x && x < gap.x + gap.w && y >= gap.y && y < gap.y + gap.h;
-    if (gap) for (let y = gap.y; y < gap.y + gap.h; y++) kind.fill(FIXED, y * cols + gap.x, y * cols + gap.x + gap.w);
     const xs = lattice(cols), ys = lattice(rows);
     const markers = [], palette = [];
     ys.forEach((y, j) => xs.forEach((x, i) => {
       for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 2], [1, 2]]) {
-        if (inCorner(x + dx, y + dy) || inGap(x + dx, y + dy)) return;
+        if (inCorner(x + dx, y + dy)) return;
       }
       markers.push({ x, y, node: j * xs.length + i });
       for (let dx = -1; dx <= 1; dx++) {
@@ -186,7 +160,7 @@
     const channels = picture ? [0, 2] : [0, 1, 2]; // the colours that carry data
     const packets = Math.floor(Math.floor(data.length * channels.length / 8) / CODED);
     const corners = [[0, 0], [cols - CORNER, 0], [0, rows - CORNER], [cols - CORNER, rows - CORNER]];
-    cachedLayout = { cols, rows, picture, hole, gap, channels, xs, ys, markers, palette, corners, data: Uint32Array.from(data), packets };
+    cachedLayout = { cols, rows, picture, channels, xs, ys, markers, palette, corners, data: Uint32Array.from(data), packets };
     return cachedLayout;
   }
 
@@ -279,8 +253,7 @@
   // grid also needs the picture: one number per cell, 1 for bright and 0 for dark.
   function encode(lay, packets, picture) {
     const { cols, channels } = lay;
-    const extra = lay.hole ? ` ${lay.picture ? 'G' : 'H'}${lay.hole}` : lay.picture ? ' P' : '';
-    lay.codes ??= lay.corners.map((_, c) => qrCode(`QRFT1 ${c} ${cols} ${lay.rows}${extra}`));
+    lay.codes ??= lay.corners.map((_, c) => qrCode(`QRFT1 ${c} ${cols} ${lay.rows}${lay.picture ? ' P' : ''}`));
     const cells = new Uint8Array(cols * lay.rows).fill(7);
     lay.corners.forEach(([cx, cy], c) => {
       for (let i = 0; i < CORNER * CORNER; i++) {
@@ -343,19 +316,18 @@
   // Works out the grid's size and position from the corner QR codes zxing
   // found. Needs at least three of them. Returns null if this isn't a grid.
   function locate(barcodes) {
-    let cols = 0, rows = 0, picture = false, hole = '';
+    let cols = 0, rows = 0, picture = false;
     const found = new Map();
     for (const b of barcodes) {
-      const m = /^QRFT1 ([0-3]) (\d+) (\d+)(?: (?:(P)|([GH])([0-9A-Z]{2})))?$/.exec(b.text);
+      const m = /^QRFT1 ([0-3]) (\d+) (\d+)( P)?$/.exec(b.text);
       if (!m) continue;
       cols = +m[2];
       rows = +m[3];
-      picture = Boolean(m[4]) || m[5] === 'G';
-      hole = m[6] || '';
+      picture = Boolean(m[4]);
       found.set(+m[1], b.position);
     }
     if (found.size < 3 || cols < 60 || rows < 50 || cols > 1000 || rows > 1000) return null;
-    const lay = layout(cols, rows, picture, hole);
+    const lay = layout(cols, rows, picture);
     const points = [];
     // Normalised coordinates keep the least-squares system well conditioned.
     for (const [c, pos] of found) {
@@ -699,5 +671,5 @@
     return true;
   }
 
-  root.qrftGrid = { PACKET, MARGIN, LINK, LINK_MAX, qrCode, qrLink, holeFor, layout, encode, locate, outline, decode, rsEncode, rsDecode };
+  root.qrftGrid = { PACKET, LINK, LINK_MAX, qrCode, qrLink, layout, encode, locate, outline, decode, rsEncode, rsDecode };
 })(globalThis);
