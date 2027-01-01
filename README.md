@@ -16,7 +16,7 @@ Building needs [Node](https://nodejs.org) and nothing else. With
     just send      # build, then open the page, ready to send
     just serve     # serve the page on localhost
     just test      # run the tests
-    just publish   # update the public site
+    just publish   # publish main again, without a new merge
 
 Without it: `node build.js` and `node test.js`. The built page,
 `dist/index.html`, is one self-contained HTML file that also works offline.
@@ -24,7 +24,8 @@ Without it: `node build.js` and `node test.js`. The built page,
 Browsers only allow camera access on HTTPS or localhost, so use the public
 site on phones.
 
-The site is served from the `gh-pages` branch, which holds only the built page and
+Merging into `main` tests, builds and publishes the site, using the GitHub Actions
+workflow in `.github/workflows/pages.yml`. The site holds only the built page and
 `send.html`, which forwards old links to it.
 
 ## Getting the most speed
