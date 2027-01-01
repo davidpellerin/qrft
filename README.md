@@ -4,7 +4,7 @@ Sends a file from a screen to a camera, using nothing but a web page. The
 sender turns a file into an animated QR-like code. The receiver watches it through
 a camera and rebuilds the file. The file never touches a network.
 
-**Open it on both devices:** https://qrft-95a86702b36a.s3.us-east-1.amazonaws.com/index.html
+**Open it on both devices:** https://davidpellerin.github.io/qrft/
 
 Choose **Send** or **Receive** at the top. Computers start on Send and phones on
 Receive. Add `#send` or `#receive` to the address to pick one yourself. **About** has
@@ -17,7 +17,6 @@ Building needs [Node](https://nodejs.org) and nothing else. With
     just serve     # serve the page on localhost
     just test      # run the tests
     just publish   # update the public site
-    just publish-s3   # or publish to your own S3 bucket (just teardown-s3 removes it)
 
 Without it: `node build.js` and `node test.js`. The built page,
 `dist/index.html`, is one self-contained HTML file that also works offline.
