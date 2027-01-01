@@ -30,7 +30,8 @@ const landing = (() => {
     const code = qrftGrid.qrLink('https://qrft.me/'), N = qrftGrid.LINK;
     let path = '';
     code.forEach((black, i) => { if (black) path += `M${i % N} ${Math.floor(i / N)}h1v1h-1z`; });
-    $('scene-code').setAttribute('d', path);
+    for (const id of ['scene-code', 'site-path']) $(id).setAttribute('d', path);
+    $('site-code').setAttribute('viewBox', `-4 -4 ${N + 8} ${N + 8}`); // with the white margin scanners need
   }
 
   function paint() {
