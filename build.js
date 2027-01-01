@@ -18,6 +18,7 @@ function buildPages() {
     SCENE: read('scene.js'),
     SKY: read('sky.js'),
     RUNWAY: read('runway.js'),
+    LANDING: read('landing.js'),
     SEND: read('send.js'),
     RECEIVE: read('receive.js'),
     ZXING: read('vendor/zxing-reader.js'),

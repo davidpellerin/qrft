@@ -12,7 +12,7 @@ test:
 
 # Open the page in your browser, ready to send
 send: build
-    open dist/index.html
+    open dist/send.html
 
 # Serve the page at http://localhost:8097
 serve port="8097": build

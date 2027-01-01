@@ -54,10 +54,12 @@ function fillSidebar({ name, size: bytes, encoder }) {
 }
 
 // The link has to work on a phone, so this page's own address only counts on the web.
+// It skips the landing page if there is room in the code to say so.
 function drawLink() {
   const own = location.origin + location.pathname;
   const link = own.startsWith('https:') && own.length <= qrftGrid.LINK_MAX ? own : SITE;
-  const code = qrftGrid.qrLink(link), N = qrftGrid.LINK;
+  const direct = `${link}#receive`;
+  const code = qrftGrid.qrLink(direct.length <= qrftGrid.LINK_MAX ? direct : link), N = qrftGrid.LINK;
   let path = '';
   code.forEach((black, i) => { if (black) path += `M${i % N} ${Math.floor(i / N)}h1v1h-1z`; });
   $('link-code').setAttribute('viewBox', `0 0 ${N} ${N}`);

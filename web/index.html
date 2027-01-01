@@ -30,15 +30,16 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
      Where there is no full screen (iPhones), it makes way as soon as sending starts. */
   #bar { display: flex; justify-content: space-between; align-items: center; gap: .75rem; background: var(--card); padding: calc(env(safe-area-inset-top) + .5rem) calc(env(safe-area-inset-right) + 1rem) .5rem calc(env(safe-area-inset-left) + 1rem); border-bottom: 1px solid var(--line); }
   :fullscreen #bar, .no-full.sending #bar, .scanning #bar { display: none; }
-  #bar h1 { display: flex; align-items: center; gap: .6rem; font-size: 1.2rem; font-weight: 700; letter-spacing: -.02em; margin: 0; }
+  #bar h1 a { display: flex; align-items: center; gap: .6rem; color: inherit; text-decoration: none; }
+  #bar h1 { font-size: 1.2rem; font-weight: 700; letter-spacing: -.02em; margin: 0; }
   #bar h1 svg { width: 2rem; height: 2rem; }
   #bar h1 span { line-height: 1; }
   #bar small { display: block; margin-top: .2rem; font: .65rem/1 ui-monospace, monospace; letter-spacing: 0; color: light-dark(#c6c6cc, #47474c); } /* faint: only for testing */
   #bar nav { display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--raised); }
-  #bar a { display: flex; align-items: center; gap: .4rem; padding: .35rem .9rem; border-radius: 7px; color: var(--dim); font-weight: 500; text-decoration: none; }
-  #bar a[aria-current] { color: inherit; background: light-dark(#fff, #404040); box-shadow: 0 1px 3px rgb(0 0 0 / .2); }
-  @media (max-width: 30rem) { #bar nav svg { display: none; } #bar a { padding: .35rem .7rem; } }
-  @media (max-width: 22rem) { #bar a { padding: .35rem .5rem; } }
+  #bar nav a { display: flex; align-items: center; gap: .4rem; padding: .35rem .9rem; border-radius: 7px; color: var(--dim); font-weight: 500; text-decoration: none; }
+  #bar nav a[aria-current] { color: inherit; background: light-dark(#fff, #404040); box-shadow: 0 1px 3px rgb(0 0 0 / .2); }
+  @media (max-width: 30rem) { #bar nav svg { display: none; } #bar nav a { padding: .35rem .7rem; } }
+  @media (max-width: 22rem) { #bar nav a { padding: .35rem .5rem; } }
 
   /* --- Sending --- */
   #send-page { flex: 1; min-height: 0; display: flex; flex-direction: column; }
@@ -70,6 +71,7 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
   #side h2, #side p, #side ol { margin: 0; padding: 0; }
   #side-info { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: calc(.7 * var(--u)); }
   #side h2 { font-size: calc(2.3 * var(--u)); line-height: 1.1; font-weight: 650; letter-spacing: -.025em; text-wrap: balance; }
+  #show-what { font-size: calc(1.5 * var(--u)); font-weight: 600; }
   #show-size { font-size: calc(1.35 * var(--u)); color: #55555d; }
   #show-file, #side-steps { flex: none; padding-top: calc(1.2 * var(--u)); border-top: var(--rule); }
   #side .note { font-size: calc(1 * var(--u)); color: #6b6b74; }
@@ -156,17 +158,38 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
   .hash span { display: inline-block; margin-right: .5ch; }
   .row { align-items: center; display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
 
-  /* --- About --- */
-  #about-page { width: 100%; max-width: 41rem; margin: 0 auto; padding: clamp(1rem, 6vh, 3rem) 1rem; }
-  #about-page > p { margin: 0 0 1.25rem; }
+  /* --- About, which is also the landing page --- */
+  .landing #bar { position: relative; z-index: 1; background: none; border-color: transparent; }
+  .landing #bar nav { background: rgb(255 255 255 / .45); }
+  .landing #bar nav a { color: #2b2b33; }
+  .landing #bar small { display: none; }
+  #hero { margin-top: -5rem; padding: 6rem clamp(1.25rem, 5vw, 6rem) 0; color: #111; background: linear-gradient(#5ea6f0, #a5d6f7 55%, #ffdcb8); overflow: hidden; }
+  #hero > div { max-width: 84rem; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: center; gap: clamp(1rem, 3vw, 3rem); }
+  #pitch { display: grid; justify-items: start; gap: 1.25rem; padding-bottom: 2rem; }
+  #pitch h2, #pitch p { margin: 0; }
+  #pitch h2 { font-size: clamp(2.6rem, 5.2vw, 5.2rem); font-weight: 800; line-height: 1; letter-spacing: -.045em; text-wrap: balance; }
+  #pitch p { max-width: 30rem; font-size: clamp(1.05rem, 1.4vw, 1.25rem); }
+  #pitch .row { margin: 0; }
+  #pitch .button { padding: .85rem 1.6rem; border-radius: 99px; font-size: 1.1rem; font-weight: 600; }
+  #pitch .button:not(.primary) { background: #fff; border-color: transparent; }
+  #scene { display: block; width: 100%; overflow: visible; font-family: system-ui, sans-serif; }
+  #scene image { image-rendering: pixelated; }
+  #scene:not(.done) .after, #scene.done .before { visibility: hidden; }
+  @media (pointer: coarse) { #pitch .receive { order: -1; } } /* most likely why a phone is here */
+  @media (orientation: portrait), (max-width: 50rem) { #hero > div { grid-template-columns: minmax(0, 1fr); } #pitch { padding-bottom: 0; } #scene { max-width: 40rem; margin: 0 auto; } }
+  #steps { list-style: none; max-width: 64rem; margin: 0 auto; padding: clamp(2rem, 7vh, 4rem) 1.25rem 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1.5rem 2.5rem; counter-reset: step; }
+  #steps li { counter-increment: step; }
+  #steps li::before { content: counter(step); display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; color: #fff; background: #111; font-weight: 600; }
+  #steps h3 { margin: .7rem 0 .2rem; font-size: 1.25rem; letter-spacing: -.02em; }
+  #steps p { margin: 0; color: var(--dim); }
+  #steps p b { color: #18181b; }
+  #questions { width: 100%; max-width: 41rem; margin: 0 auto; padding: clamp(2rem, 7vh, 4rem) 1rem 2rem; }
   #about-page details { padding: 0 1.1rem; }
   #about-page details + details { margin-top: .5rem; }
   #about-page summary { padding: .8rem 0; font-weight: 600; cursor: pointer; }
   #about-page details > :last-child { margin-bottom: 1rem; }
   #about-page details > p { margin: 0 0 .6rem; }
-  #about-page ol { margin: 0; padding-left: 1.4rem; }
-  #about-page li + li { margin-top: .3rem; }
-  #about-page a { color: inherit; }
+  #questions a { color: inherit; }
   #about-page footer { display: flex; flex-wrap: wrap; gap: 2px 14px; padding: 1.25rem 0 0; font: inherit; font-size: .85rem; justify-content: center; }
   kbd { font: .85em ui-monospace, monospace; padding: .1em .4em; border-radius: 4px; background: var(--raised); }
 
@@ -214,11 +237,11 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
 </head>
 <body>
 <header id="bar">
-  <h1><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#fff"/><rect x=".5" y=".5" width="31" height="31" rx="6.5" fill="none" stroke="#000" stroke-opacity=".15"/><path fill="none" stroke="#111" stroke-width="2.5" d="M7.25 7.25h6.5v6.5h-6.5zM18.25 7.25h6.5v6.5h-6.5zM7.25 18.25h6.5v6.5h-6.5z"/><path fill="#e5342b" d="M17 17h4.5v4.5H17z"/><path fill="#2b5df5" d="M21.5 21.5H26V26h-4.5z"/><path fill="#12a150" d="M21.5 17H26v4.5h-4.5z"/><path fill="#f2b705" d="M17 21.5h4.5V26H17z"/></svg><span>qrft<small title="Version">{{VERSION}}</small></span></h1>
+  <h1><a href="#about"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#fff"/><rect x=".5" y=".5" width="31" height="31" rx="6.5" fill="none" stroke="#000" stroke-opacity=".15"/><path fill="none" stroke="#111" stroke-width="2.5" d="M7.25 7.25h6.5v6.5h-6.5zM18.25 7.25h6.5v6.5h-6.5zM7.25 18.25h6.5v6.5h-6.5z"/><path fill="#e5342b" d="M17 17h4.5v4.5H17z"/><path fill="#2b5df5" d="M21.5 21.5H26V26h-4.5z"/><path fill="#12a150" d="M21.5 17H26v4.5h-4.5z"/><path fill="#f2b705" d="M17 21.5h4.5V26H17z"/></svg><span>qrft<small title="Version">{{VERSION}}</small></span></a></h1>
   <nav aria-label="Pages">
+    <a href="#about"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><path d="M8 7.5V11M8 5v.01"/></svg>About</a>
     <a href="#send"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M4 7l4-4 4 4"/></svg>Send</a>
     <a href="#receive"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M4 9l4 4 4-4"/></svg>Receive</a>
-    <a href="#about"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><path d="M8 7.5V11M8 5v.01"/></svg>About</a>
   </nav>
 </header>
 <div id="send-page" hidden>
@@ -237,11 +260,12 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
     <main id="main"><canvas id="canvas"></canvas></main>
     <aside id="side">
       <div id="side-info">
+        <p id="show-what">Download this file</p>
         <h2 id="show-name"></h2>
         <p id="show-size"></p>
       </div>
       <div id="show-file">
-        <p class="note">SHA-256, verified by your phone</p>
+        <p class="note">SHA-256</p>
         <p id="show-hash" class="hash"></p>
       </div>
       <div id="side-steps">
@@ -304,17 +328,79 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
 </div>
 </div>
 <div id="about-page" hidden>
-  <p>qrft sends a file from a screen to a camera. One device shows the file as an animated QR-like code, and the other reads it and rebuilds the file.</p>
-  <details class="card" open>
-    <summary>How do I use it?</summary>
-    <ol>
-      <li>On the sending device, choose <b>Send</b> and pick a file. It starts sending right away.</li>
-      <li>On the receiving device, open this page, choose <b>Receive</b>, tap <b>Start camera</b> and allow access.</li>
-      <li>Turn the phone sideways and fit all four corners of the code in view.</li>
-      <li>Hold steady until it finishes, then save the file.</li>
-      <li>Press <b>Stop</b> on the sender. It can't tell when the file has arrived.</li>
-    </ol>
-  </details>
+  <section id="hero"><div>
+    <div id="pitch">
+      <h2>Send files from screen to camera</h2>
+      <p>qrft turns a file into an animated code. Point a phone at it, and the phone rebuilds the file. Nothing to install, no account, and the file never touches a network.</p>
+      <div class="row">
+        <a class="button primary" href="#send">Send a file</a>
+        <a class="button receive" href="#receive">Receive a file</a>
+      </div>
+    </div>
+    <svg id="scene" class="done" viewBox="0 0 1000 800" role="img" aria-label="A hand holds a phone up to a laptop that shows an animated code. The phone says: Download complete.">
+      <defs>
+        <linearGradient id="skin" gradientUnits="userSpaceOnUse" x1="380" y1="60" x2="600" y2="420"><stop stop-color="#d99a72"/><stop offset="1" stop-color="#b97650"/></linearGradient>
+        <linearGradient id="metal" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#e4e6eb"/><stop offset="1" stop-color="#a9adb7"/></linearGradient>
+        <clipPath id="glass"><rect x="10" y="10" width="440" height="205" rx="27"/></clipPath>
+        <filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="14"/></filter>
+      </defs>
+      <!-- The laptop -->
+      <ellipse cx="450" cy="628" rx="440" ry="22" fill="#5b3a2a" opacity=".3" filter="url(#soft)"/>
+      <rect x="50" y="40" width="800" height="540" rx="24" fill="#17171a"/>
+      <rect x="66" y="56" width="768" height="500" rx="8" fill="#fff"/>
+      <g id="scene-grid" transform="translate(84 67) scale(4.35)"></g>
+      <path d="M658 56v500" stroke="#e2e2e6" stroke-width="2"/>
+      <g fill="#111">
+        <text x="674" y="94" font-size="16" font-weight="600">Download this file</text>
+        <text x="674" y="126" font-size="25" font-weight="700" letter-spacing="-.6">Slides.pdf</text>
+        <text x="674" y="150" font-size="15" fill="#55555d">2.4 MB</text>
+        <path d="M674 172h144" stroke="#e2e2e6" stroke-width="2"/>
+        <path id="scene-code" transform="translate(674 190) scale(4.9)" shape-rendering="crispEdges"/>
+        <text x="674" y="358" font-size="14">1  Scan this code</text>
+        <text x="674" y="382" font-size="14">2  Tap <tspan font-weight="700">Start camera</tspan></text>
+        <text x="674" y="406" font-size="14">3  Point it at the grid</text>
+      </g>
+      <path d="M0 580h900v14c0 16-14 26-34 26H34c-20 0-34-10-34-26z" fill="url(#metal)"/>
+      <path d="M380 580h140c0 9-6 13-14 13H394c-8 0-14-4-14-13z" fill="#8d919b"/>
+      <!-- The phone, and the hand that holds it -->
+      <g transform="translate(400 490) rotate(-6)">
+        <rect x="10" y="26" width="450" height="220" rx="36" fill="#20120c" opacity=".45" filter="url(#soft)"/>
+        <path d="M500 440C460 380 400 330 384 250L400 30C410-14 452-22 470 14C490 50 520 90 528 150C536 215 556 250 600 300L680 390L560 510z" fill="url(#skin)"/>
+        <path d="M484 424C520 372 582 322 646 314C660 312 670 318 680 328L960 620L740 800L486 452C478 441 478 433 484 424z" fill="#2f4a8a"/>
+        <path d="M484 424C520 372 582 322 646 314L664 334C600 344 540 392 502 446z" fill="#253b70"/>
+        <rect width="460" height="225" rx="36" fill="#26262b"/>
+        <rect x="2" y="2" width="456" height="221" rx="34" fill="none" stroke="#6d6d76" stroke-width="2"/>
+        <g clip-path="url(#glass)">
+          <rect x="10" y="10" width="440" height="205" fill="#000"/>
+          <g class="before">
+            <g id="scene-view" transform="translate(121 20) scale(1.41)"></g>
+            <path d="M108 40V14h26M288 14h26v26M314 150v26h-26M134 176h-26v-26" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+            <rect x="116" y="188" width="190" height="8" rx="4" fill="#444"/>
+            <rect id="scene-bar" x="116" y="188" width="190" height="8" rx="4" fill="#5fd38d"/>
+          </g>
+          <g class="after">
+            <rect x="10" y="10" width="440" height="205" fill="#fff"/>
+            <circle cx="76" cy="94" r="31" fill="#14994a"/>
+            <path d="M62 95l10 10 19-21" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+            <text x="122" y="88" font-size="27" font-weight="700" letter-spacing="-.7" fill="#111">Download complete!</text>
+            <text x="122" y="116" font-size="17" fill="#55555d">Slides.pdf · 2.4 MB</text>
+            <rect x="122" y="138" width="116" height="40" rx="20" fill="#111"/>
+            <text x="180" y="164" font-size="17" font-weight="600" text-anchor="middle" fill="#fff">Save file</text>
+          </g>
+        </g>
+        <!-- The thumb, in front -->
+        <path d="M524 150C534 220 540 300 500 340C450 340 424 290 410 236C400 204 384 182 372 160C360 136 384 116 404 133C430 154 446 176 462 190C470 196 476 180 480 150z" fill="url(#skin)"/>
+        <path d="M462 190C474 200 482 214 484 232" fill="none" stroke="#9a5d3b" stroke-width="3" stroke-linecap="round" opacity=".6"/>
+        <path d="M376 146C378 134 390 131 399 139C405 145 409 149 412 153C404 163 392 167 383 162C378 157 375 152 376 146z" fill="#f0c3a5"/>
+      </g>
+    </svg>
+  </div></section>
+  <ol id="steps">
+    <li><h3>Pick a file</h3><p>On the sending device, choose <b>Send</b> and pick a file, up to 256 MB. It starts sending right away.</p></li>
+    <li><h3>Point a camera at it</h3><p>On the receiving device, open this page, choose <b>Receive</b> and tap <b>Start camera</b>. Turn a phone sideways and fit all four corners of the code in view.</p></li>
+    <li><h3>Save it</h3><p>Hold steady until it finishes, then save the file. Press <b>Stop</b> on the sender, which can't tell when the file has arrived.</p></li>
+  </ol>
+  <div id="questions">
   <details class="card">
     <summary>Is it private?</summary>
     <p>It runs entirely in your browser. Files are never uploaded, and the camera picture never leaves the device. But anyone who can film the sending screen can read the file too.</p>
@@ -337,6 +423,7 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
     <p>The receiver checks the file's SHA-256 checksum before offering to save it. Both devices show the checksum, so you can compare them.</p>
   </details>
   <footer class="dim"><a href="https://github.com/davidpellerin/qrft">Source code</a><span>Version {{VERSION}}</span></footer>
+  </div>
 </div>
 <script id="lib-zxing">/*{{ZXING}}*/</script>
 <script id="lib-protocol">/*{{PROTOCOL}}*/</script>
@@ -363,8 +450,8 @@ function showHash(element, hash) {
 
 // --- Choosing between sending, receiving and the About page ---
 //
-// The address says which: #send, #receive or #about. Without one, phones receive
-// and computers send.
+// The address says which: #send, #receive or #about. Without one, it is the About
+// page, which says what this is.
 const MODES = ['send', 'receive', 'about'];
 const modes = {}; // sending and receiving each add what to do on entering and leaving it
 let mode = '';
@@ -375,7 +462,7 @@ function showMode(chosen) {
   mode = chosen;
   for (const name of MODES) {
     $(`${name}-page`).hidden = name !== mode;
-    const link = document.querySelector(`#bar a[href="#${name}"]`);
+    const link = document.querySelector(`#bar nav a[href="#${name}"]`);
     if (name === mode) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
@@ -390,7 +477,7 @@ function switchTo(chosen) {
 
 function followAddress() {
   const wanted = location.hash.slice(1);
-  showMode(MODES.includes(wanted) ? wanted : matchMedia('(pointer: coarse)').matches ? 'receive' : 'send');
+  showMode(MODES.includes(wanted) ? wanted : 'about');
 }
 addEventListener('hashchange', followAddress);
 addEventListener('DOMContentLoaded', followAddress); // by when both halves below have run
@@ -398,6 +485,7 @@ addEventListener('DOMContentLoaded', followAddress); // by when both halves belo
 <script>/*{{SCENE}}*/</script>
 <script>/*{{SKY}}*/</script>
 <script>/*{{RUNWAY}}*/</script>
+<script>/*{{LANDING}}*/</script>
 <!-- Modules, so that each half keeps its names to itself. -->
 <script type="module">/*{{SEND}}*/</script>
 <script type="module">/*{{RECEIVE}}*/</script>

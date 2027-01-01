@@ -6,9 +6,9 @@ a camera and rebuilds the file. The file never touches a network.
 
 **Open it on both devices:** https://davidpellerin.github.io/qrft/
 
-Choose **Send** or **Receive** at the top. Computers start on Send and phones on
-Receive. Add `#send` or `#receive` to the address to pick one yourself. **About** has
-instructions, tips and the version.
+It opens on **About**, which shows how it works and has tips and the version. Choose
+**Send** or **Receive** at the top, or add `#send` or `#receive` to the address to go
+straight there. The QR code shown while sending opens Receive.
 
 Building needs [Node](https://nodejs.org) and nothing else. With
 [just](https://just.systems) installed, `just` lists all the commands:
@@ -60,6 +60,7 @@ show it.
 - `web/sky.js`: the paper plane on the page for choosing a file
 - `web/runway.js`: the runway on the page for receiving, and its progress lights
 - `web/scene.js`: what those two share
+- `web/landing.js`: the moving picture on the landing page
 - `web/rick.jpg`: nothing to see here
 - `web/vendor/`: the QR code scanner, zxing-wasm
 
