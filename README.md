@@ -58,6 +58,8 @@ show it.
 - `web/index.html`: the page, its styles, the About text, and the switch between them
 - `web/send.js`, `web/receive.js`: the two halves of the page
 - `web/sky.js`: the paper plane on the page for choosing a file
+- `web/runway.js`: the runway on the page for receiving, and its progress lights
+- `web/scene.js`: what those two share
 - `web/rick.jpg`: nothing to see here
 - `web/vendor/`: the QR code scanner, zxing-wasm
 

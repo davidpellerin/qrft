@@ -3,11 +3,23 @@ const video = $('video');
 
 let decoder = null, startedAt = 0, stream = null, running = false, wakeLock = null, maxRate = 0, painted = 0, fileURL = null;
 let saved = false; // whether the received file has been saved, as far as the page can tell
+let landed = false; // whether a file has arrived
 let attempt = 0; // changes whenever the camera is started or stopped
 
 function status(text, kind = '') {
   $('status').textContent = text;
   $('status').className = kind;
+}
+
+// The runway shows whenever the camera doesn't. Another page may have been chosen meanwhile.
+function showRunway() {
+  if (mode === 'receive' && !running) runway.fly(landed);
+}
+
+function showProgress() {
+  const part = decoder ? decoder.rank / decoder.k : 0;
+  $('progress').value = part;
+  runway.progress(part);
 }
 
 function duration(s) {
@@ -18,6 +30,7 @@ async function startCamera(deviceId) {
   stopCamera();
   const mine = attempt;
   $('start').hidden = true;
+  status('Starting the camera…');
   if (!navigator.mediaDevices) {
     status('The browser blocks the camera here. Open this page over HTTPS or on localhost.', 'bad');
     return;
@@ -67,7 +80,9 @@ async function startCamera(deviceId) {
   errors = 0;
   keepAwake();
   status('Looking for the grid…');
+  runway.stop();
   document.body.classList.add('scanning');
+  showProgress();
   resetGuide();
   resetStats();
   scan(stream);
@@ -92,6 +107,7 @@ function stopCamera() {
   wakeLock = null;
   if (stream) stream.getTracks().forEach(t => t.stop());
   stream = null;
+  showRunway();
 }
 
 // Runs in each worker: finds and decodes the grid in one camera frame.
@@ -334,7 +350,7 @@ async function receive(packets) {
   const now = performance.now();
   if (!decoder.done && now - painted < 100) return;
   painted = now;
-  $('progress').value = decoder.rank / decoder.k;
+  showProgress();
   const seconds = (performance.now() - startedAt) / 1000;
   const got = decoder.length * decoder.rank / decoder.k;
   const pace = seconds > 1 ? ` · ${size(got / seconds)}/s · about ${duration(seconds / decoder.rank * (decoder.k - decoder.rank))} left` : '';
@@ -353,7 +369,12 @@ async function receive(packets) {
     $('save').hidden = false;
     showHash($('hash-text'), file.sha256);
     $('hash').hidden = false;
-    status(`Received ${file.name} (${size(file.data.length)}) in ${duration(seconds)}. Checksum verified.`, 'ok');
+    $('headline').textContent = 'File received';
+    $('file-name').textContent = file.name;
+    $('file-name').hidden = false;
+    status(`${size(file.data.length)} in ${duration(seconds)}, checksum verified`);
+    landed = true;
+    showRunway();
     // Phones interrupt with a download prompt, so leave saving to the button there.
     if (!matchMedia('(pointer: coarse)').matches) $('save').click();
   } catch (err) {
@@ -366,7 +387,7 @@ async function receive(packets) {
 // Keeps the progress made so far, in case the same file is received again.
 function stop() {
   stopCamera();
-  status('Camera stopped.');
+  status(decoder ? `Camera stopped at ${Math.floor(100 * decoder.rank / decoder.k)}%. Your progress is kept.` : 'Camera stopped.');
   $('start').hidden = false;
 }
 
@@ -377,26 +398,26 @@ $('details-toggle').onclick = () => {
   $('quality').hidden = !detailed || !$('quality').textContent;
 };
 $('start').onclick = () => startCamera();
-$('begin').onclick = () => {
-  $('intro').hidden = true;
-  $('panel').hidden = false;
-  startCamera();
-};
 $('cameras').onchange = e => { if (running) startCamera(e.target.value); };
 $('save').onclick = () => { saved = true; };
 $('again').onclick = () => {
   if (fileURL && !saved && !confirm("You haven't saved this file yet. Discard it?")) return;
   if (fileURL) URL.revokeObjectURL(fileURL);
   fileURL = decoder = null;
-  $('progress').value = 0;
-  for (const id of ['again', 'save', 'hash', 'quality']) $(id).hidden = true;
+  landed = false;
+  $('headline').textContent = 'Receive a file';
+  for (const id of ['again', 'save', 'hash', 'quality', 'file-name']) $(id).hidden = true;
   startCamera($('cameras').value);
 };
 
 modes.receive = {
-  enter: startWorkers,
+  enter() {
+    startWorkers();
+    showRunway();
+  },
   leave() {
-    // A file that has arrived stays, to be saved later.
-    if (!$('panel').hidden && (running || !decoder?.done)) stop();
+    // Only if the camera is on, or starting. A file that has arrived stays, to be saved later.
+    if (running || ($('start').hidden && !decoder?.done)) stop();
+    runway.stop();
   },
 };
