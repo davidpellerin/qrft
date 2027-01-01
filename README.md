@@ -29,7 +29,7 @@ The site is served from the `gh-pages` branch, which holds only the built page a
 
 ## Getting the most speed
 
-Open the sender and choose your file. It starts with a grid of 400 columns, shown 10
+Open the sender, choose your file and press **Start**. It starts with a grid of 400 columns, shown 10
 times a second, which works well on an iPhone 16 and 17. Hold the phone sideways and
 fill its view with the grid. Click the grid or press `F` for full screen, which fits
 more data in each grid.
@@ -47,6 +47,11 @@ to the standard settings. None of these lose the progress made so far.
 **Add a logo** puts a picture, such as a conference logo, in the middle of the grid. No data
 goes there, so sending is about 10% slower but no harder to read. The browser remembers
 it.
+
+**Show a details sidebar** is for sending to a room full of people. Next to the grid, it
+shows the logo, a title and description, the file's name, size and SHA-256, and a
+QR code that opens the page on a phone. Sending is about 20% slower with it. Press `S` to show or hide
+it while sending.
 
 Files can be up to 256 MB. The receiver checks the SHA-256 itself, and both sides
 show it.

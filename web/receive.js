@@ -96,7 +96,7 @@ function stopCamera() {
 
 // Runs in each worker: finds and decodes the grid in one camera frame.
 function workerMain() {
-  let canvas = null, ctx = null;
+  let canvas = null, ctx = null, others = 0;
   onmessage = async ({ data }) => {
     if (data.wasm) {
       ZXingWASM.prepareZXingModule({ overrides: { wasmBinary: data.wasm.buffer } });
@@ -112,9 +112,12 @@ function workerMain() {
       }
       ctx.drawImage(bitmap, 0, 0);
       const image = ctx.getImageData(0, 0, width, height);
-      // The grid has a QR code in each corner.
+      // The grid has a QR code in each corner. If the last picture held another one, such
+      // as the sidebar's, look for one more. Always doing so would waste time.
       const gotImage = performance.now();
-      const codes = await ZXingWASM.readBarcodes(image, { formats: ['QRCode'], maxNumberOfSymbols: 4 });
+      const found = await ZXingWASM.readBarcodes(image, { formats: ['QRCode'], maxNumberOfSymbols: 4 + others });
+      const codes = found.filter(code => code.text.startsWith('QRFT1 '));
+      others = found.length > codes.length ? 1 : 0;
       const gotCodes = performance.now();
       result.corners = codes.length;
       const grid = qrftGrid.locate(codes);
@@ -348,7 +351,7 @@ async function receive(packets) {
     $('save').href = fileURL;
     $('save').download = file.name;
     $('save').hidden = false;
-    $('hash').textContent = `SHA-256 ${file.sha256}`;
+    showHash($('hash-text'), file.sha256);
     $('hash').hidden = false;
     status(`Received ${file.name} (${size(file.data.length)}) in ${duration(seconds)}. Checksum verified.`, 'ok');
     // Phones interrupt with a download prompt, so leave saving to the button there.

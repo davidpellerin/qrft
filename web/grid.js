@@ -192,7 +192,7 @@
 
   // --- Corner QR codes ---
 
-  const QR_GEN = generator(10);
+  const QR_GEN = generator(10), LINK_GEN = generator(15);
 
   // Draws a version 1-M QR code with mask 0: 21x21 modules, 1 for black. The
   // text can hold up to 20 characters from QR's alphanumeric set.
@@ -205,16 +205,32 @@
         ? (a * 45 + chars.indexOf(text[i + 1])).toString(2).padStart(11, '0')
         : a.toString(2).padStart(6, '0');
     }
-    bits += '0'.repeat(Math.min(4, 128 - bits.length));
+    return drawCode(CORNER, bits, 16, QR_GEN, 0b101010000010010);
+  }
+
+  // The same for a version 3-L code: 29x29 modules, for any text up to 53 bytes. It
+  // isn't part of the grid. The sender uses it for a link to this page.
+  const LINK = 29, LINK_MAX = 53;
+  function qrLink(text) {
+    const bytes = new TextEncoder().encode(text);
+    if (bytes.length > LINK_MAX) throw new Error('the link is too long');
+    const bits = '0100' + [bytes.length, ...bytes].map(b => b.toString(2).padStart(8, '0')).join('');
+    return drawCode(LINK, bits, 55, LINK_GEN, 0b111011111000100);
+  }
+
+  // N is the size in modules, room the number of data bytes, and format says which
+  // error correction level and mask the code uses. The mask is always 0.
+  function drawCode(N, bits, room, gen, format) {
+    bits += '0'.repeat(Math.min(4, room * 8 - bits.length));
     bits += '0'.repeat(-bits.length & 7);
-    const cw = new Uint8Array(26); // 16 data bytes, 10 check bytes
-    for (let i = 0; i < 16; i++) {
+    const cw = new Uint8Array(room + gen.length);
+    for (let i = 0; i < room; i++) {
       const used = bits.length / 8;
       cw[i] = i < used ? parseInt(bits.slice(i * 8, i * 8 + 8), 2) : (i - used) % 2 ? 0x11 : 0xec;
     }
-    rsEncode(cw, QR_GEN);
+    rsEncode(cw, gen);
 
-    const N = CORNER, out = new Uint8Array(N * N), fixed = new Uint8Array(N * N);
+    const out = new Uint8Array(N * N), fixed = new Uint8Array(N * N);
     const set = (x, y, black) => { out[y * N + x] = black ? 1 : 0; fixed[y * N + x] = 1; };
     for (let i = 0; i < N; i++) { // timing strips
       set(i, 6, i % 2 === 0);
@@ -228,7 +244,9 @@
         }
       }
     }
-    const format = 0b101010000010010; // level M, mask 0
+    if (N > CORNER) { // larger codes also have a small square near the fourth corner
+      for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) set(N - 7 + x, N - 7 + y, Math.max(Math.abs(x), Math.abs(y)) !== 1);
+    }
     for (let i = 0; i < 15; i++) {
       const bit = format >> i & 1;
       if (i < 6) set(8, i, bit);
@@ -681,5 +699,5 @@
     return true;
   }
 
-  root.qrftGrid = { PACKET, MARGIN, qrCode, holeFor, layout, encode, locate, outline, decode, rsEncode, rsDecode };
+  root.qrftGrid = { PACKET, MARGIN, LINK, LINK_MAX, qrCode, qrLink, holeFor, layout, encode, locate, outline, decode, rsEncode, rsDecode };
 })(globalThis);

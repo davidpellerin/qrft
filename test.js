@@ -6,7 +6,7 @@ const { execFileSync } = require('child_process');
 const { buildPages } = require('./build.js');
 require('./web/protocol.js');
 require('./web/grid.js');
-const { PACKET, MARGIN, holeFor, layout, encode, decode, qrCode, rsEncode, rsDecode } = qrftGrid;
+const { PACKET, MARGIN, holeFor, layout, encode, decode, qrCode, rsEncode, rsDecode, qrLink, LINK, LINK_MAX } = qrftGrid;
 
 let seed = 1; // reproducible randomness
 function random() {
@@ -96,6 +96,10 @@ async function testCodes() {
   for (const text of ['QRFT1 0 80 50', 'QRFT1 3 240 135', 'QRFT1 2 480 1000', 'QRFT1 3 480 1000 P', 'QRFT1 3 480 1000 GZZ']) {
     const code = qrCode(text);
     assert.equal(await scan((x, y) => code[y * 21 + x], 21), text);
+  }
+  for (const text of ['https://davidpellerin.github.io/qrft/', 'https://a.example/'.padEnd(LINK_MAX, 'x')]) {
+    const code = qrLink(text);
+    assert.equal(await scan((x, y) => code[y * LINK + x], LINK), text);
   }
 }
 

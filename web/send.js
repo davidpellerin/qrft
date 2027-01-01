@@ -6,22 +6,26 @@ const BORDER = 3; // white cells around the grid
 const STANDARD = [400, 10]; // columns and grids per second. Works well on an iPhone 16 and 17
 let [cols, fps] = STANDARD;
 let file = null; // { name, encoder } being sent
+let ready = null; // the same, for the file chosen on the first screen
 let view = null, viewKey = '', seq = 0, paused = false, next = null, wakeLock = null;
 
 // Sizes the grid to the window, using a whole number of device pixels per cell.
 function fit() {
-  const box = $('main'), dpr = devicePixelRatio;
+  const box = $('main'), dpr = devicePixelRatio, sidebar = $('side').offsetWidth > 0;
   const w = Math.floor(box.clientWidth * dpr), h = Math.floor(box.clientHeight * dpr);
-  const cell = Math.max(1, Math.floor(w / (cols + 2 * BORDER)));
+  // A sidebar takes columns away rather than making the cells smaller, so the grid
+  // can be read from just as far.
+  const all = Math.floor($('show').clientWidth * dpr), cell = Math.max(1, Math.floor(all / (cols + 2 * BORDER)));
+  const base = Math.min(cols, Math.floor(w / cell) - 2 * BORDER);
   const rows = Math.floor(h / cell) - 2 * BORDER;
   // Fill what is left at the sides with more columns. Stop short of the next
   // setting, and of 16:9, beyond which a camera would have to back away.
-  const wide = Math.max(cols, Math.min(cols + 19,
+  const wide = Math.max(base, Math.min(base + 19,
     Math.floor(w / cell) - 2 * BORDER, Math.floor((rows + 2 * BORDER) * 16 / 9) - 2 * BORDER));
   const key = [wide, rows, cell, dpr].join();
   if (key === viewKey) return;
-  const hole = logo ? qrftGrid.holeFor(wide, rows, logo.width / logo.height) : '';
-  const lay = rows >= 50 && w >= cell * (cols + 2 * BORDER) ? qrftGrid.layout(wide, rows, Boolean(clip), hole) : null;
+  const hole = logo && !sidebar ? qrftGrid.holeFor(wide, rows, logo.width / logo.height) : '';
+  const lay = rows >= 50 && base >= 50 && all >= cell * (cols + 2 * BORDER) ? qrftGrid.layout(wide, rows, Boolean(clip), hole) : null;
   if (!lay || lay.packets < 1) {
     view = null;
     viewKey = key;
@@ -41,7 +45,7 @@ function prepare() {
 
 // --- Logo ---
 //
-// Shown in the middle of the grid. The browser keeps it for next time.
+// Shown in the middle of the grid, or in the sidebar if there is one. The browser keeps it for next time.
 const LOGO_KEY = 'qrft-logo', LOGO_MAX = 800; // pixels on the longer side
 let logo = null; // a canvas
 
@@ -82,8 +86,9 @@ async function loadLogo(url) {
 function setLogo(made) {
   logo = made;
   $('logo').hidden = $('logo-remove').hidden = !logo;
-  $('logo').src = logo ? logo.toDataURL() : 'data:,';
-  $('logo-add').textContent = logo ? 'Change logo' : 'Add a logo';
+  $('logo').src = $('side-logo').src = logo ? logo.toDataURL() : 'data:,';
+  $('side-logo').hidden = !logo;
+  $('logo-add').textContent = logo ? 'Change logo' : 'Add a logo (optional)';
   refit();
 }
 
@@ -109,6 +114,47 @@ async function chooseLogo(chosen) {
   } catch {
     message(`Could not use ${chosen.name} as a logo. Try a PNG, JPEG or SVG.`, true);
   }
+}
+
+// --- Sidebar ---
+//
+// Tells people what they are getting and how. The browser keeps its texts too.
+const SIDE_KEY = 'qrft-sidebar', SITE = 'https://davidpellerin.github.io/qrft/';
+
+function setSidebar(on) {
+  $('side-on').checked = on;
+  $('side-fields').hidden = $('side').hidden = !on;
+  refit();
+}
+
+function keepSidebar() {
+  try {
+    localStorage.setItem(SIDE_KEY, JSON.stringify({ on: $('side-on').checked, title: $('side-title').value, about: $('side-about').value }));
+  } catch {}
+}
+
+function fillSidebar({ name, size: bytes, encoder }) {
+  const title = $('side-title').value.trim(), about = $('side-about').value.trim();
+  $('show-title').textContent = title;
+  $('show-title').hidden = !title;
+  $('show-about').textContent = about;
+  $('show-about').hidden = !about;
+  // A long name loses its middle, never its ending, which says what the file is.
+  $('show-name').textContent = name.length > 50 ? `${name.slice(0, 32)}…${name.slice(-16)}` : name;
+  $('show-size').textContent = size(bytes);
+  showHash($('show-hash'), encoder.sha256);
+}
+
+// The link has to work on a phone, so this page's own address only counts on the web.
+function drawLink() {
+  const own = location.origin + location.pathname;
+  const link = own.startsWith('https:') && own.length <= qrftGrid.LINK_MAX ? own : SITE;
+  const code = qrftGrid.qrLink(link), N = qrftGrid.LINK;
+  let path = '';
+  code.forEach((black, i) => { if (black) path += `M${i % N} ${Math.floor(i / N)}h1v1h-1z`; });
+  $('link-code').setAttribute('viewBox', `0 0 ${N} ${N}`);
+  $('link-path').setAttribute('d', path);
+  $('link-text').textContent = link.replace(/^https:\/\/|\/$/g, '');
 }
 
 // --- Never gonna give you up ---
@@ -214,7 +260,9 @@ function report() {
   }
   const { lay } = view;
   const { length } = file.encoder, rate = lay.packets * (qrftGrid.PACKET - 17) * fps;
-  statusLine.textContent = `${file.name} · ${size(length)}${paused ? ' · PAUSED' : ''}`;
+  // The sidebar already says what is being sent.
+  const what = $('side').offsetWidth ? [] : [file.name, size(length)];
+  statusLine.textContent = [...what, ...paused ? ['PAUSED'] : []].join(' · ');
   $('details').textContent = `${lay.cols}×${lay.rows} · ${fps} fps · ${size(rate)}/s`;
 }
 
@@ -243,18 +291,30 @@ function message(text, bad = false) {
   $('message').className = bad ? 'bad' : '';
 }
 
+// Shows the chosen file, if there is one, and whether it can be sent.
+function setReady(chosen) {
+  ready = chosen;
+  $('start-sending').disabled = !ready;
+  $('unchosen').hidden = Boolean(ready);
+  $('chosen').hidden = !ready;
+  if (ready) $('chosen').textContent = `${size(ready.size)} · choose another`;
+  $('choose-title').textContent = ready ? ready.name : 'Choose a file to send';
+}
+
 let opening = 0;
 async function open(chosen) {
   const { name } = chosen, mine = ++opening;
+  setReady(null);
   message(`Preparing ${name}…`);
   try {
     if (chosen.size > qrft.MAX_FILE) throw new Error('files can be at most 256 MB');
     const encoder = await qrft.Encoder.create(name, new Uint8Array(await chosen.arrayBuffer()));
     if (mine !== opening) return; // another file was chosen meanwhile
-    begin({ name, encoder });
+    message('');
+    setReady({ name, encoder, size: chosen.size });
+    $('start-sending').focus();
   } catch (err) {
     if (mine !== opening) return;
-    fullScreen(false);
     message(`Could not open ${name}: ${err.message}`, true);
   }
 }
@@ -268,7 +328,8 @@ function begin(sending) {
   viewKey = '';
   clip = null;
   showHelp(false);
-  $('send-hash').textContent = `SHA-256 ${file.encoder.sha256}`;
+  fillSidebar(file);
+  showHash($('send-hash'), file.encoder.sha256);
   $('picker').hidden = true;
   $('sender').hidden = false;
   if (mode === 'send') show(); // another tab may have been chosen meanwhile
@@ -335,7 +396,10 @@ function press(key) {
     [cols, fps] = STANDARD;
     clip = null;
   } else if (key === 'r') rickroll().catch(() => {});
-  else if (key === 'f') fullScreen(!document.fullscreenElement);
+  else if (key === 's') {
+    setSidebar(!$('side-on').checked);
+    keepSidebar();
+  } else if (key === 'f') fullScreen(!document.fullscreenElement);
   else return false;
   if (key === '[' || key === ']' || key === '0') refit();
   report();
@@ -359,12 +423,27 @@ $('done').onclick = () => {
   close();
   fullScreen(false);
 };
+$('start-sending').onclick = () => begin({ ...ready }); // a copy, so that an earlier run of it ends
 $('choose').onclick = () => $('file').click();
 $('file').onchange = e => {
   const [chosen] = e.target.files;
   e.target.value = ''; // so choosing the same file again still counts
   if (chosen) open(chosen);
 };
+$('side-on').onchange = () => {
+  setSidebar($('side-on').checked);
+  keepSidebar();
+};
+$('side-title').oninput = $('side-about').oninput = keepSidebar;
+drawLink();
+try {
+  const kept = JSON.parse(localStorage.getItem(SIDE_KEY));
+  if (kept) {
+    $('side-title').value = kept.title;
+    $('side-about').value = kept.about;
+    setSidebar(kept.on);
+  }
+} catch {}
 $('logo-add').onclick = () => $('logo-file').click();
 $('logo-remove').onclick = () => {
   setLogo(null);
@@ -394,6 +473,7 @@ addEventListener('drop', e => {
     if (!file) message('One file at a time. Zip them together first.', true);
   } else {
     close();
+    fullScreen(false);
     open(files[0]);
   }
 });

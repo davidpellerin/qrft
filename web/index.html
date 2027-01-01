@@ -18,7 +18,8 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
   button { cursor: pointer; }
   button:hover { border-color: currentColor; }
   .primary, a.primary { display: inline-flex; align-items: center; justify-content: center; padding: .75rem 1.5rem; font-weight: 600; color: #fff; background: var(--accent); border-color: transparent; }
-  .primary:hover { background: #1f4fe0; border-color: transparent; }
+  .primary:disabled { opacity: .4; cursor: default; }
+  .primary:hover:enabled, a.primary:hover { background: #1f4fe0; border-color: transparent; }
   .icon { width: 1.25em; height: 1.25em; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
   .dim { color: var(--dim); }
@@ -45,27 +46,52 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
   #choose:hover { border-color: light-dark(#a9a9b2, #55555a); }
   .over #choose { border-color: var(--accent); background: light-dark(#eaf0ff, #131c33); }
   #choose .icon { width: 4rem; height: 4rem; padding: 1.1rem; margin-bottom: .75rem; border-radius: 50%; color: var(--dim); background: var(--raised); }
-  #choose b { font-size: 1.15rem; font-weight: 600; }
+  #choose b { max-width: 100%; overflow-wrap: anywhere; font-size: 1.15rem; font-weight: 600; }
   @media (pointer: coarse) { .drop { display: none; } #choose .dim::first-letter { text-transform: uppercase; } }
   #branding { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .5rem; }
   #logo { max-width: 8rem; height: 2.6rem; object-fit: contain; padding: .25rem; background: #fff; border: 1px solid var(--line); border-radius: 8px; }
+  #start-sending { min-width: 12rem; }
   #message { margin: 0; overflow-wrap: anywhere; }
   #message:empty { display: none; }
   #message.bad { color: var(--bad); }
 
   .sending { height: 100dvh; color: #111; background: #fff; overflow: hidden; color-scheme: light; }
   #sender { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
-  main { flex: 1; min-height: 0; display: grid; place-items: center; }
+  #show { flex: 1; min-height: 0; display: flex; }
+  /* Sized by the window, to be read from across a room. */
+  #side { width: 25%; flex: none; display: flex; flex-direction: column; align-items: center; gap: 1.2vh; padding: 2vh 1.5vw 2vh .5vw; text-align: center; font-size: min(1.25vw, 2.2vh); line-height: 1.3; }
+  #side-info { flex: 1; min-height: 0; width: 100%; overflow: hidden; display: flex; flex-direction: column; justify-content: center; gap: 1.2vh; overflow-wrap: anywhere; }
+  #side-logo { max-width: 100%; height: 18vh; flex: 0 1 auto; min-height: 4vh; object-fit: contain; }
+  #side h2, #side p { margin: 0; }
+  #side h2 { font-size: 1.4em; line-height: 1.15; }
+  #show-file { flex: none; width: 100%; padding: 1vh .6vw; border: 2px solid #111; border-radius: 10px; }
+  #show-name { font-size: 1.25em; overflow-wrap: anywhere; }
+  #show-size { white-space: nowrap; color: #555; }
+  #show-file p { font-size: .8em; color: #555; }
+  #side #show-hash { display: grid; grid-template-columns: repeat(8, auto); justify-content: center; gap: 0 .45ch; margin: .3vh 0; font-size: min(.98vw, 2vh); font-weight: 600; color: #111; }
+  #show-hash span { margin: 0; }
+  #link-code { width: min(65%, 24vh); flex: none; }
+  #side #link-text { font-size: .75em; overflow-wrap: anywhere; }
+  #side ol { margin: 0; padding-left: 1.3em; text-align: left; }
+  @media (orientation: portrait), (max-width: 45rem) { #side { display: none; } } /* no room */
+  #side-switch { display: flex; align-items: center; gap: .5rem; cursor: pointer; }
+  #side-on { width: 1.1rem; height: 1.1rem; margin: 0; accent-color: var(--accent); }
+  #side-fields { width: 100%; max-width: 26rem; display: grid; gap: .5rem; }
+  #side-fields > * { font: inherit; color: inherit; width: 100%; padding: .5rem .75rem; background: var(--card); border: 1px solid var(--line); border-radius: 8px; resize: vertical; }
+  main { flex: 1; min-width: 0; min-height: 0; display: grid; place-items: center; }
   canvas { display: block; image-rendering: pixelated; }
   footer { font: 13px/1.4 ui-monospace, monospace; padding: 0 12px calc(env(safe-area-inset-bottom) + 6px); display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; }
   footer button { padding: 0 .5rem; }
   .full { cursor: none; } /* nothing but the grid, to fit as much as possible */
-  .full footer, .full #play { display: none; }
+  #sender.full footer, .full #play { display: none; }
   #play { position: absolute; inset: auto 0 0; height: 4px; background: #e4e4e8; } /* in the footer's padding, to take no room from the grid */
   #play div { height: 100%; background: var(--accent); transform: scaleX(0); transform-origin: left; }
   #full { font-weight: 600; color: #fff; background: #111; border-color: #111; }
   footer kbd { font: inherit; color: #555; background: #eee; border-radius: 3px; padding: 0 .35em; }
-  #controls { display: flex; gap: 6px; margin-left: auto; }
+  #controls { display: flex; gap: 6px; }
+  /* The controls sit in the middle of the page, away from the sidebar's text. */
+  @media (min-width: 45rem) { #sender footer { display: grid; grid-template-columns: 1fr auto 1fr; } #help { grid-column: 1 / -1; justify-content: center; } }
+  #send-status { min-width: 0; overflow-wrap: anywhere; }
   #help { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding-top: 4px; }
   #send-hash { overflow-wrap: anywhere; }
 
@@ -84,6 +110,8 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
   body:not(.scanning) #panel { padding: 1.25rem; text-align: center; background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
   body:not(.scanning) #progress { margin-top: 0; }
   body:not(.scanning) #panel .row { justify-content: center; }
+  .hash { font-family: ui-monospace, monospace; }
+  .hash span { display: inline-block; margin-right: .5ch; }
   .row { align-items: center; display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
 
   /* --- About --- */
@@ -156,25 +184,55 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
 <section id="picker">
   <button id="choose" class="card">
     <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M12 17v-6M9.5 13.5 12 11l2.5 2.5"/></svg>
-    <b>Choose a file to send</b>
-    <span class="dim"><span class="drop">or drop it here, </span>up to 256 MB</span>
+    <b id="choose-title">Choose a file to send</b>
+    <span id="chosen" class="dim" hidden></span>
+    <span id="unchosen" class="dim"><span class="drop">or drop it here, </span>up to 256 MB</span>
   </button>
   <input id="file" type="file" hidden>
   <div id="branding">
     <img id="logo" alt="Your logo" hidden>
-    <button id="logo-add" title="Shown in the middle of the code">Add a logo</button>
+    <button id="logo-add" title="Shown in the middle of the code, or in the sidebar">Add a logo (optional)</button>
     <button id="logo-remove" hidden>Remove</button>
     <input id="logo-file" type="file" accept="image/*" hidden>
   </div>
+  <label id="side-switch"><input id="side-on" type="checkbox"> Show a details sidebar</label>
+  <div id="side-fields" hidden>
+    <input id="side-title" maxlength="50" placeholder="Title, such as your talk's name" aria-label="Title">
+    <textarea id="side-about" maxlength="80" rows="2" placeholder="What people are downloading" aria-label="Description"></textarea>
+  </div>
+  <button id="start-sending" class="primary" disabled>Start</button>
   <p id="message" role="status"></p>
 </section>
 <section id="sender" hidden>
-  <main id="main"><canvas id="canvas"></canvas></main>
+  <div id="show">
+    <main id="main"><canvas id="canvas"></canvas></main>
+    <aside id="side" hidden>
+      <div id="side-info">
+        <img id="side-logo" alt="" hidden>
+        <h2 id="show-title"></h2>
+        <p id="show-about"></p>
+      </div>
+      <div id="show-file">
+        <b id="show-name"></b> <span id="show-size"></span>
+        <p>SHA-256 checksum</p>
+        <p id="show-hash" class="hash"></p>
+        <p>Your phone verifies it and shows it at the end</p>
+      </div>
+      <svg id="link-code" role="img" aria-label="QR code that opens this page" shape-rendering="crispEdges"><path id="link-path"/></svg>
+      <p id="link-text"></p>
+      <ol>
+        <li>Scan this code</li>
+        <li>Tap <b>Start camera</b></li>
+        <li>Point it sideways at the grid</li>
+      </ol>
+    </aside>
+  </div>
   <div id="play" aria-hidden="true"><div id="played"></div></div>
   <footer>
     <span id="send-status"></span>
     <span id="controls">
       <button data-key="f" id="full" title="Fits more data in each grid">Full screen <kbd>F</kbd></button>
+      <button data-key="s" title="Show or hide the details sidebar">Sidebar <kbd>S</kbd></button>
       <button data-key=" ">Pause</button>
       <button id="done" title="Stop sending and go back to choosing a file">Done</button>
       <button data-key="?" id="more" aria-label="Controls and details" aria-expanded="false" aria-controls="help">?</button>
@@ -185,7 +243,7 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
       <span>speed <button data-key="-">Slower <kbd>-</kbd></button> <button data-key="+">Faster <kbd>+</kbd></button></span>
       <button data-key="0" title="Back to the grid and speed the sender started with. Keeps the progress made so far.">Reset <kbd>0</kbd></button>
       <span>pause <kbd>Space</kbd></span>
-      <span id="send-hash"></span>
+      <span>SHA-256 <span id="send-hash" class="hash"></span></span>
     </div>
   </footer>
 </section>
@@ -206,7 +264,7 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
 <progress id="progress" value="0" max="1"></progress>
 <p id="status" role="status">Starting…</p>
 <p id="quality" hidden></p>
-<p id="hash" hidden></p>
+<p id="hash" hidden>SHA-256<br><span id="hash-text" class="hash"></span></p>
 </div>
 <div class="row">
   <button id="stop">Stop</button>
@@ -223,7 +281,7 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
   <details class="card" open>
     <summary>How do I use it?</summary>
     <ol>
-      <li>On the sending device, choose <b>Send</b> and pick a file.</li>
+      <li>On the sending device, choose <b>Send</b>, pick a file and press <b>Start</b>.</li>
       <li>On the receiving device, open this page, choose <b>Receive</b>, tap <b>Start camera</b> and allow access.</li>
       <li>Turn the phone sideways and fit all four corners of the code in view.</li>
       <li>Hold steady until it finishes, then save the file.</li>
@@ -241,11 +299,15 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
   </details>
   <details class="card">
     <summary>Can I add my own logo?</summary>
-    <p>Yes. Choose <b>Add a logo</b> before you pick a file, and it appears in the middle of the code. It makes sending about 10% slower. Your browser remembers it for next time.</p>
+    <p>Yes. Choose <b>Add a logo</b> before you press <b>Start</b>, and it appears in the middle of the code. It makes sending about 10% slower. Your browser remembers it for next time.</p>
+  </details>
+  <details class="card">
+    <summary>Can I tell people what they're downloading?</summary>
+    <p>Yes. Turn on <b>Show a details sidebar</b> before you press <b>Start</b>. Next to the code, it shows your logo, a title, a description, the file's name, size and checksum, and a QR code that opens this page. It makes sending about 20% slower. Press <kbd>S</kbd> while sending to show or hide it. It needs a wide window.</p>
   </details>
   <details class="card">
     <summary>What are the sender's keyboard shortcuts?</summary>
-    <p><kbd>F</kbd> full screen · <kbd>Space</kbd> pause · <kbd>[</kbd> <kbd>]</kbd> coarser or denser · <kbd>-</kbd> <kbd>+</kbd> slower or faster · <kbd>0</kbd> reset · <kbd>?</kbd> controls and details</p>
+    <p><kbd>F</kbd> full screen · <kbd>S</kbd> sidebar · <kbd>Space</kbd> pause · <kbd>[</kbd> <kbd>]</kbd> coarser or denser · <kbd>-</kbd> <kbd>+</kbd> slower or faster · <kbd>0</kbd> reset · <kbd>?</kbd> controls and details</p>
   </details>
   <details class="card">
     <summary>How do I know the file arrived intact?</summary>
@@ -264,6 +326,16 @@ const $ = id => document.getElementById(id);
 
 function size(n) {
   return n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1048576).toFixed(1)} MB`;
+}
+
+// Shows a checksum in groups of four, the same way everywhere, so that people can
+// compare two screens. Copying it gives no spaces.
+function showHash(element, hash) {
+  element.replaceChildren(...hash.match(/.{4}/g).map(part => {
+    const span = document.createElement('span');
+    span.textContent = part;
+    return span;
+  }));
 }
 
 // --- Choosing between sending, receiving and the About page ---
