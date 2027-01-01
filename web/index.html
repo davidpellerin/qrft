@@ -158,7 +158,7 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
   .hash span { display: inline-block; margin-right: .5ch; }
   .row { align-items: center; display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
 
-  /* --- About, which is also the landing page --- */
+  /* --- Home, the landing page --- */
   .landing #bar { position: relative; z-index: 1; background: none; border-color: transparent; }
   .landing #bar nav { background: rgb(255 255 255 / .45); }
   .landing #bar nav a { color: #2b2b33; }
@@ -169,6 +169,8 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
   #pitch h2, #pitch p { margin: 0; }
   #pitch h2 { font-size: clamp(2.6rem, 5.2vw, 5.2rem); font-weight: 800; line-height: 1; letter-spacing: -.045em; text-wrap: balance; }
   #pitch p { max-width: 30rem; font-size: clamp(1.05rem, 1.4vw, 1.25rem); }
+  #pitch #promise { display: flex; align-items: center; gap: .5rem; font-size: 1rem; font-weight: 500; }
+  #promise a { color: inherit; }
   #pitch .row { margin: 0; }
   #pitch .button { padding: .85rem 1.6rem; border-radius: 99px; font-size: 1.1rem; font-weight: 600; }
   #pitch .button:not(.primary) { background: #fff; border-color: transparent; }
@@ -184,13 +186,13 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
   #steps p { margin: 0; color: var(--dim); }
   #steps p b { color: #18181b; }
   #questions { width: 100%; max-width: 41rem; margin: 0 auto; padding: clamp(2rem, 7vh, 4rem) 1rem 2rem; }
-  #about-page details { padding: 0 1.1rem; }
-  #about-page details + details { margin-top: .5rem; }
-  #about-page summary { padding: .8rem 0; font-weight: 600; cursor: pointer; }
-  #about-page details > :last-child { margin-bottom: 1rem; }
-  #about-page details > p { margin: 0 0 .6rem; }
+  #home-page details { padding: 0 1.1rem; }
+  #home-page details + details { margin-top: .5rem; }
+  #home-page summary { padding: .8rem 0; font-weight: 600; cursor: pointer; }
+  #home-page details > :last-child { margin-bottom: 1rem; }
+  #home-page details > p { margin: 0 0 .6rem; }
   #questions a { color: inherit; }
-  #about-page footer { display: flex; flex-wrap: wrap; gap: 2px 14px; padding: 1.25rem 0 0; font: inherit; font-size: .85rem; justify-content: center; }
+  #home-page footer { display: flex; flex-wrap: wrap; gap: 2px 14px; padding: 1.25rem 0 0; font: inherit; font-size: .85rem; justify-content: center; }
   kbd { font: .85em ui-monospace, monospace; padding: .1em .4em; border-radius: 4px; background: var(--raised); }
 
   /* While scanning, the camera fills the window above the status panel.
@@ -237,9 +239,9 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
 </head>
 <body>
 <header id="bar">
-  <h1><a href="#about"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#fff"/><rect x=".5" y=".5" width="31" height="31" rx="6.5" fill="none" stroke="#000" stroke-opacity=".15"/><path fill="none" stroke="#111" stroke-width="2.5" d="M7.25 7.25h6.5v6.5h-6.5zM18.25 7.25h6.5v6.5h-6.5zM7.25 18.25h6.5v6.5h-6.5z"/><path fill="#e5342b" d="M17 17h4.5v4.5H17z"/><path fill="#2b5df5" d="M21.5 21.5H26V26h-4.5z"/><path fill="#12a150" d="M21.5 17H26v4.5h-4.5z"/><path fill="#f2b705" d="M17 21.5h4.5V26H17z"/></svg><span>qrft<small title="Version">{{VERSION}}</small></span></a></h1>
+  <h1><a href="#home"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#fff"/><rect x=".5" y=".5" width="31" height="31" rx="6.5" fill="none" stroke="#000" stroke-opacity=".15"/><path fill="none" stroke="#111" stroke-width="2.5" d="M7.25 7.25h6.5v6.5h-6.5zM18.25 7.25h6.5v6.5h-6.5zM7.25 18.25h6.5v6.5h-6.5z"/><path fill="#e5342b" d="M17 17h4.5v4.5H17z"/><path fill="#2b5df5" d="M21.5 21.5H26V26h-4.5z"/><path fill="#12a150" d="M21.5 17H26v4.5h-4.5z"/><path fill="#f2b705" d="M17 21.5h4.5V26H17z"/></svg><span>qrft<small title="Version">{{VERSION}}</small></span></a></h1>
   <nav aria-label="Pages">
-    <a href="#about"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><path d="M8 7.5V11M8 5v.01"/></svg>About</a>
+    <a href="#home"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 7.5L8 2.5l6 5M3.7 6.5V13.5h8.6V6.5"/></svg>Home</a>
     <a href="#send"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M4 7l4-4 4 4"/></svg>Send</a>
     <a href="#receive"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M4 9l4 4 4-4"/></svg>Receive</a>
   </nav>
@@ -327,7 +329,7 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
 </div>
 </div>
 </div>
-<div id="about-page" hidden>
+<div id="home-page" hidden>
   <section id="hero"><div>
     <div id="pitch">
       <h2>Send files from screen to camera</h2>
@@ -336,6 +338,7 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
         <a class="button primary" href="#send">Send a file</a>
         <a class="button receive" href="#receive">Receive a file</a>
       </div>
+      <p id="promise"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7.5 3v5.5c0 4.5-3 7.8-7.5 9.5-4.5-1.7-7.5-5-7.5-9.5V6zM8.5 12l2.5 2.5 4.5-5"/></svg><span>No ads, analytics, trackers or cookies. <a href="https://github.com/davidpellerin/qrft">Read the code</a></span></p>
     </div>
     <svg id="scene" class="done" viewBox="0 0 1000 800" role="img" aria-label="A hand holds a phone up to a laptop that shows an animated code. The phone says: Download complete.">
       <defs>
@@ -401,9 +404,15 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
     <li><h3>Save it</h3><p>Hold steady until it finishes, then save the file. Press <b>Stop</b> on the sender, which can't tell when the file has arrived.</p></li>
   </ol>
   <div id="questions">
-  <details class="card">
+  <details class="card" open>
     <summary>Is it private?</summary>
-    <p>It runs entirely in your browser. Files are never uploaded, and the camera picture never leaves the device. But anyone who can film the sending screen can read the file too.</p>
+    <p>Yes. It runs entirely in your browser. Files are never uploaded, and the camera picture never leaves your device. We don't even have analytics or trackers on this website, and it sets no cookies.</p>
+    <p>Two things to know: anyone who can film the sending screen can read the file too, and the site is hosted on GitHub Pages, so GitHub can see that you opened it, as any web host can.</p>
+  </details>
+  <details class="card">
+    <summary>Is it safe?</summary>
+    <p>There is nothing to install, and all the <a href="https://github.com/davidpellerin/qrft">source code</a> is public. Once the page has loaded, you can go offline and it still works.</p>
+    <p>qrft doesn't check files for viruses, though. As with any download, only open files from people you trust.</p>
   </details>
   <details class="card">
     <summary>What if it's slow or gets stuck?</summary>
@@ -448,11 +457,11 @@ function showHash(element, hash) {
   }));
 }
 
-// --- Choosing between sending, receiving and the About page ---
+// --- Choosing between sending, receiving and the Home page ---
 //
-// The address says which: #send, #receive or #about. Without one, it is the About
+// The address says which: #send, #receive or #home. Without one, it is the Home
 // page, which says what this is.
-const MODES = ['send', 'receive', 'about'];
+const MODES = ['send', 'receive', 'home'];
 const modes = {}; // sending and receiving each add what to do on entering and leaving it
 let mode = '';
 
@@ -477,7 +486,7 @@ function switchTo(chosen) {
 
 function followAddress() {
   const wanted = location.hash.slice(1);
-  showMode(MODES.includes(wanted) ? wanted : 'about');
+  showMode(MODES.includes(wanted) ? wanted : 'home');
 }
 addEventListener('hashchange', followAddress);
 addEventListener('DOMContentLoaded', followAddress); // by when both halves below have run

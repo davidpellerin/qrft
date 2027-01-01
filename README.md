@@ -6,7 +6,7 @@ a camera and rebuilds the file. The file never touches a network.
 
 **Open it on both devices:** https://davidpellerin.github.io/qrft/
 
-It opens on **About**, which shows how it works and has tips and the version. Choose
+It opens on **Home**, which shows how it works and has tips and the version. Choose
 **Send** or **Receive** at the top, or add `#send` or `#receive` to the address to go
 straight there. The QR code shown while sending opens Receive.
 
@@ -55,7 +55,7 @@ show it.
 
 - `web/protocol.js`: the file format, packets and repair packets
 - `web/grid.js`: drawing and reading the colour grid, and error correction
-- `web/index.html`: the page, its styles, the About text, and the switch between them
+- `web/index.html`: the page, its styles, the Home text, and the switch between them
 - `web/send.js`, `web/receive.js`: the two halves of the page
 - `web/sky.js`: the paper plane on the page for choosing a file
 - `web/runway.js`: the runway on the page for receiving, and its progress lights

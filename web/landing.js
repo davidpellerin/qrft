@@ -55,12 +55,12 @@ const landing = (() => {
       paint();
     }, EVERY);
   }
-  still.addEventListener('change', () => { if (timer || mode === 'about') play(); });
+  still.addEventListener('change', () => { if (timer || mode === 'home') play(); });
 
   return { play, stop };
 })();
 
-modes.about = {
+modes.home = {
   enter() {
     document.body.classList.add('landing');
     landing.play();
