@@ -87,7 +87,7 @@ async function testCodes() {
     const code = qrCode(text);
     assert.equal(await scan((x, y) => code[y * 21 + x], 21), text);
   }
-  for (const text of ['https://davidpellerin.github.io/qrft/', 'https://a.example/'.padEnd(LINK_MAX, 'x')]) {
+  for (const text of ['https://qrft.me/', 'https://a.example/'.padEnd(LINK_MAX, 'x')]) {
     const code = qrLink(text);
     assert.equal(await scan((x, y) => code[y * LINK + x], LINK), text);
   }

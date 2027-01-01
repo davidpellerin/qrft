@@ -27,7 +27,7 @@ const landing = (() => {
       $(id).append(image);
       return image;
     }));
-    const code = qrftGrid.qrLink('https://davidpellerin.github.io/qrft/'), N = qrftGrid.LINK;
+    const code = qrftGrid.qrLink('https://qrft.me/'), N = qrftGrid.LINK;
     let path = '';
     code.forEach((black, i) => { if (black) path += `M${i % N} ${Math.floor(i / N)}h1v1h-1z`; });
     $('scene-code').setAttribute('d', path);
