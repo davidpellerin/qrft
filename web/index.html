@@ -42,14 +42,13 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
 
   /* --- Sending --- */
   #send-page { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-  /* Choosing a file: words over a sky that fills the window, behind the toolbar too. sky.js draws it,
-     and fades the words with --words. */
+  /* Choosing a file: words over a sky that fills the window, behind the toolbar too. sky.js draws it. */
   .sky { color: #111; background: #8fccf5; overflow: hidden; }
   .sky #bar { position: relative; z-index: 1; background: none; border-color: transparent; }
   .sky #bar small { display: none; }
   #picker { position: fixed; inset: 0; }
   #sky { display: block; width: 100%; height: 100%; background: linear-gradient(#3385e6, #8fccf5 50%, #ffcc9e); }
-  #words { position: absolute; left: max(env(safe-area-inset-left), clamp(1.25rem, 7vw, 8rem)); right: 1.25rem; top: 50%; transform: translateY(-50%); display: grid; justify-items: start; gap: 1.1rem; opacity: var(--words, 1); pointer-events: none; }
+  #words { position: absolute; left: max(env(safe-area-inset-left), clamp(1.25rem, 7vw, 8rem)); right: 1.25rem; top: 50%; transform: translateY(-50%); display: grid; justify-items: start; gap: 1.1rem; pointer-events: none; }
   #words h2, #words p { margin: 0; }
   #words h2 { font-size: clamp(3rem, 7.4vw, 7rem); font-weight: 800; line-height: 1; letter-spacing: -.05em; }
   #words > p { font-size: clamp(1rem, 1.3vw, 1.2rem); }
