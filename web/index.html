@@ -28,7 +28,7 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
 
   /* The toolbar makes way for the grid in full screen, and the camera while receiving.
      Where there is no full screen (iPhones), it makes way as soon as sending starts. */
-  #bar { display: flex; justify-content: space-between; align-items: center; gap: .75rem; background: var(--card); padding: calc(env(safe-area-inset-top) + .5rem) calc(env(safe-area-inset-right) + 1rem) .5rem calc(env(safe-area-inset-left) + 1rem); border-bottom: 1px solid var(--line); }
+  #bar { display: flex; justify-content: space-between; align-items: center; gap: .75rem; color: #f4f4f5; background: #000; color-scheme: dark; padding: calc(env(safe-area-inset-top) + .5rem) calc(env(safe-area-inset-right) + 1rem) .5rem calc(env(safe-area-inset-left) + 1rem); }
   :fullscreen #bar, .no-full.sending #bar, .scanning #bar { display: none; }
   #bar h1 a { display: flex; align-items: center; gap: .6rem; color: inherit; text-decoration: none; }
   #bar h1 { font-size: 1.2rem; font-weight: 700; letter-spacing: -.02em; margin: 0; }
@@ -43,10 +43,9 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
 
   /* --- Sending --- */
   #send-page { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-  /* Choosing a file: words over a sky that fills the window, behind the toolbar too. sky.js draws it. */
+  /* Choosing a file: words over a sky that fills the window, below the toolbar. sky.js draws it. */
   .sky { color: #111; background: #8fccf5; overflow: hidden; }
-  .sky #bar, .runway #bar { position: relative; z-index: 1; background: none; border-color: transparent; }
-  .runway #bar nav { color: #18181b; color-scheme: light; }
+  .sky #bar, .runway #bar { position: relative; z-index: 1; }
   .sky #bar small, .runway #bar small { display: none; }
   #picker { position: fixed; inset: 0; }
   #sky { display: block; width: 100%; height: 100%; background: linear-gradient(#3385e6, #8fccf5 50%, #ffcc9e); }
@@ -159,11 +158,8 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
   .row { align-items: center; display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
 
   /* --- Home, the landing page --- */
-  .landing #bar { position: relative; z-index: 1; background: none; border-color: transparent; }
-  .landing #bar nav { background: rgb(255 255 255 / .45); }
-  .landing #bar nav a { color: #2b2b33; }
   .landing #bar small { display: none; }
-  #hero { margin-top: -5rem; padding: 6rem clamp(1.25rem, 5vw, 6rem) 0; color: #111; background: linear-gradient(#5ea6f0, #a5d6f7 52%, #ffdcb8 86%, var(--bg)); overflow: hidden; }
+  #hero { padding: 2rem clamp(1.25rem, 5vw, 6rem) 0; color: #111; background: linear-gradient(#5ea6f0, #a5d6f7 52%, #ffdcb8 86%, var(--bg)); overflow: hidden; }
   #hero > div { max-width: 84rem; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: center; gap: clamp(1rem, 3vw, 3rem); }
   #pitch { display: grid; justify-items: start; gap: 1.25rem; padding-bottom: 2rem; }
   #pitch h2, #pitch p { margin: 0; }
@@ -349,7 +345,7 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
   <section id="hero"><div>
     <div id="pitch">
       <h2>Send files from screen to camera</h2>
-      <p>qrft turns a file into an animated code. Point a phone at it, and the phone rebuilds the file. Nothing to install, no account, and the file never touches a network. About 10 MB a minute in good light.</p>
+      <p><b>qrft</b> turns a file into an animated code. Point a phone at it, and the phone rebuilds the file. Nothing to install, no account, and the file never touches a network.</p>
       <div class="row">
         <a class="button primary" href="#send"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="5" width="15" height="10.5" rx="1.5"/><path d="M2 19h20"/></svg>Send a file</a>
         <a class="button receive" href="#receive"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.75"/><path d="M11 5.75h2"/></svg>Receive a file</a>
