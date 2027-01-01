@@ -163,7 +163,7 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
   .landing #bar nav { background: rgb(255 255 255 / .45); }
   .landing #bar nav a { color: #2b2b33; }
   .landing #bar small { display: none; }
-  #hero { margin-top: -5rem; padding: 6rem clamp(1.25rem, 5vw, 6rem) 0; color: #111; background: linear-gradient(#5ea6f0, #a5d6f7 55%, #ffdcb8); overflow: hidden; }
+  #hero { margin-top: -5rem; padding: 6rem clamp(1.25rem, 5vw, 6rem) 0; color: #111; background: linear-gradient(#5ea6f0, #a5d6f7 52%, #ffdcb8 86%, var(--bg)); overflow: hidden; }
   #hero > div { max-width: 84rem; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: center; gap: clamp(1rem, 3vw, 3rem); }
   #pitch { display: grid; justify-items: start; gap: 1.25rem; padding-bottom: 2rem; }
   #pitch h2, #pitch p { margin: 0; }
@@ -171,6 +171,7 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
   #pitch p { max-width: 30rem; font-size: clamp(1.05rem, 1.4vw, 1.25rem); }
   #pitch #promise { display: flex; align-items: center; gap: .5rem; font-size: 1rem; font-weight: 500; }
   #promise a { color: inherit; }
+  #promise svg { color: var(--ok); }
   #pitch .row { margin: 0; }
   #pitch .button { display: inline-flex; align-items: center; justify-content: center; gap: .55rem; padding: .85rem 1.6rem; border-radius: 99px; font-size: 1.1rem; font-weight: 600; }
   #pitch .button:not(.primary) { background: #fff; border-color: transparent; }
@@ -178,18 +179,38 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
   #scene { display: block; width: 100%; overflow: visible; font-family: system-ui, sans-serif; }
   #scene image { image-rendering: pixelated; }
   #scene:not(.done) .after, #scene.done .before { visibility: hidden; }
-  @media (pointer: coarse) { #pitch .receive { order: -1; } } /* most likely why a phone is here */
+  @media (pointer: coarse) { #pitch .receive { order: -1; color: #fff; background: #111; } #pitch .primary { color: #111; background: #fff; } } /* most likely why a phone is here, so it leads and looks it */
   @media (orientation: portrait), (max-width: 50rem) { #hero > div { grid-template-columns: minmax(0, 1fr); } #pitch { padding-bottom: 0; } #scene { max-width: 40rem; margin: 0 auto; } }
-  #steps { list-style: none; max-width: 64rem; margin: 0 auto; padding: clamp(2rem, 7vh, 4rem) 1.25rem 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1.5rem 2.5rem; counter-reset: step; }
+  .eyebrow { font: 600 .8rem/1 ui-monospace, monospace; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); margin: 0; }
+  .eyebrow::before { content: ""; display: inline-block; width: .55em; height: .55em; margin-right: .7em; background: #2b5df5; }
+  #how { max-width: 64rem; margin: 0 auto; padding: clamp(2rem, 7vh, 4rem) 1.25rem 0; }
+  #questions .eyebrow { margin-bottom: 1rem; }
+  #questions .eyebrow::before { background: #12a150; }
+  #steps { list-style: none; max-width: 64rem; margin: 0 auto; padding: 1.5rem 1.25rem 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1.5rem 2.5rem; counter-reset: step; }
   #steps li { counter-increment: step; }
-  #steps li::before { content: counter(step); display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; color: #fff; background: #111; font-weight: 600; }
+  #steps li { position: relative; }
+  #steps li::before { content: counter(step); position: relative; z-index: 1; display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; color: #fff; background: #2b5df5; font-weight: 600; }
+  #steps li:nth-child(2)::before { color: #111; background: #f2b705; }
+  #steps li:nth-child(3)::before { background: #12a150; }
+  @media (min-width: 56rem) { /* three across: a dashed flight path through the badges, plane at the end */
+    #steps { position: relative; }
+    #steps::before { content: ""; position: absolute; top: calc(1.5rem + 1rem); left: calc(1.25rem + 1rem); width: calc(2 * ((100% - 2.5rem - 5rem) / 3 + 2.5rem)); border-top: 2px dashed rgb(43 93 245 / .35); }
+    #steps::after { content: ""; position: absolute; top: calc(1.5rem + 1rem - 9px); left: calc(1.25rem + 1rem + 2 * ((100% - 2.5rem - 5rem) / 3 + 2.5rem) + 6px); width: 18px; height: 18px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232b5df5' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M22 2 11 13'/%3E%3Cpath d='M22 2 15 22l-4-9-9-4z'/%3E%3C/svg%3E") center/contain no-repeat; transform: rotate(8deg); }
+  }
   #steps h3 { margin: .7rem 0 .2rem; font-size: 1.25rem; letter-spacing: -.02em; }
   #steps p { margin: 0; color: var(--dim); }
   #steps p b { color: #18181b; }
   #questions { width: 100%; max-width: 41rem; margin: 0 auto; padding: clamp(2rem, 7vh, 4rem) 1rem 2rem; }
   #home-page details { padding: 0 1.1rem; }
   #home-page details + details { margin-top: .5rem; }
-  #home-page summary { padding: .8rem 0; font-weight: 600; cursor: pointer; }
+  #home-page summary { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .8rem 0; font-weight: 600; cursor: pointer; list-style: none; }
+  #home-page summary::-webkit-details-marker { display: none; }
+  #home-page summary::after { content: "+"; flex: none; font-size: 1.35rem; font-weight: 400; line-height: 1; color: #2b5df5; transition: transform .2s; }
+  #home-page details:nth-of-type(4n+2) summary::after { color: #e5342b; }
+  #home-page details:nth-of-type(4n+3) summary::after { color: #12a150; }
+  #home-page details:nth-of-type(4n+4) summary::after { color: #c79400; }
+  #home-page details[open] summary::after { transform: rotate(45deg); }
+  @media (prefers-reduced-motion: reduce) { #home-page summary::after { transition: none; } }
   #home-page details > :last-child { margin-bottom: 1rem; }
   #home-page details > p { margin: 0 0 .6rem; }
   #questions a { color: inherit; }
@@ -334,7 +355,7 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
   <section id="hero"><div>
     <div id="pitch">
       <h2>Send files from screen to camera</h2>
-      <p>qrft turns a file into an animated code. Point a phone at it, and the phone rebuilds the file. Nothing to install, no account, and the file never touches a network.</p>
+      <p>qrft turns a file into an animated code. Point a phone at it, and the phone rebuilds the file. Nothing to install, no account, and the file never touches a network. About 10 MB a minute in good light.</p>
       <div class="row">
         <a class="button primary" href="#send"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="5" width="15" height="10.5" rx="1.5"/><path d="M2 19h20"/></svg>Send a file</a>
         <a class="button receive" href="#receive"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.75"/><path d="M11 5.75h2"/></svg>Receive a file</a>
@@ -343,7 +364,6 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
     </div>
     <svg id="scene" class="done" viewBox="0 0 1000 800" role="img" aria-label="A hand holds a phone up to a laptop that shows an animated code. The phone says: Download complete.">
       <defs>
-        <linearGradient id="skin" gradientUnits="userSpaceOnUse" x1="380" y1="60" x2="600" y2="420"><stop stop-color="#d99a72"/><stop offset="1" stop-color="#b97650"/></linearGradient>
         <linearGradient id="metal" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#e4e6eb"/><stop offset="1" stop-color="#a9adb7"/></linearGradient>
         <clipPath id="glass"><rect x="10" y="10" width="440" height="205" rx="27"/></clipPath>
         <filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="14"/></filter>
@@ -369,7 +389,7 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
       <!-- The phone, and the hand that holds it -->
       <g transform="translate(400 490) rotate(-6)">
         <rect x="10" y="26" width="450" height="220" rx="36" fill="#20120c" opacity=".45" filter="url(#soft)"/>
-        <path d="M500 440C460 380 400 330 384 250L400 30C410-14 452-22 470 14C490 50 520 90 528 150C536 215 556 250 600 300L680 390L560 510z" fill="url(#skin)"/>
+        <path d="M500 440C460 380 400 330 384 250L400 30C410-14 452-22 470 14C490 50 520 90 528 150C536 215 556 250 600 300L680 390L560 510z" fill="#cf8f66"/>
         <path d="M484 424C520 372 582 322 646 314C660 312 670 318 680 328L960 620L740 800L486 452C478 441 478 433 484 424z" fill="#2f4a8a"/>
         <path d="M484 424C520 372 582 322 646 314L664 334C600 344 540 392 502 446z" fill="#253b70"/>
         <rect width="460" height="225" rx="36" fill="#26262b"/>
@@ -393,18 +413,20 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
           </g>
         </g>
         <!-- The thumb, in front -->
-        <path d="M524 150C534 220 540 300 500 340C450 340 424 290 410 236C400 204 384 182 372 160C360 136 384 116 404 133C430 154 446 176 462 190C470 196 476 180 480 150z" fill="url(#skin)"/>
+        <path d="M524 150C534 220 540 300 500 340C450 340 424 290 410 236C400 204 384 182 372 160C360 136 384 116 404 133C430 154 446 176 462 190C470 196 476 180 480 150z" fill="#cf8f66"/>
         <path d="M462 190C474 200 482 214 484 232" fill="none" stroke="#9a5d3b" stroke-width="3" stroke-linecap="round" opacity=".6"/>
         <path d="M376 146C378 134 390 131 399 139C405 145 409 149 412 153C404 163 392 167 383 162C378 157 375 152 376 146z" fill="#f0c3a5"/>
       </g>
     </svg>
   </div></section>
+  <h2 class="eyebrow" id="how">How it works</h2>
   <ol id="steps">
     <li><h3>Pick a file</h3><p>On the sending device, choose <b>Send</b> and pick a file, up to 256 MB. It starts sending right away.</p></li>
     <li><h3>Point a camera at it</h3><p>On the receiving device, open this page, choose <b>Receive</b> and tap <b>Start camera</b>. Turn a phone sideways and fit all four corners of the code in view.</p></li>
     <li><h3>Save it</h3><p>Hold steady until it finishes, then save the file. Press <b>Stop</b> on the sender, which can't tell when the file has arrived.</p></li>
   </ol>
   <div id="questions">
+  <h2 class="eyebrow">Questions</h2>
   <details class="card" open>
     <summary>Is it private?</summary>
     <p>Yes. It runs entirely in your browser. Files are never uploaded, and the camera picture never leaves your device. We don't even have analytics or trackers on this website, and it sets no cookies.</p>
@@ -432,7 +454,7 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
     <summary>How do I know the file arrived intact?</summary>
     <p>The receiver checks the file's SHA-256 checksum before offering to save it. Both devices show the checksum, so you can compare them.</p>
   </details>
-  <footer class="dim"><a href="https://github.com/davidpellerin/qrft">Source code</a><span>Version {{VERSION}}</span></footer>
+  <footer class="dim"><span>qrft — QR file transfer</span><a href="https://github.com/davidpellerin/qrft">Source code</a><span>Version {{VERSION}}</span></footer>
   </div>
 </div>
 <script id="lib-zxing">/*{{ZXING}}*/</script>
