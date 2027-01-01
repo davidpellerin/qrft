@@ -27,7 +27,7 @@ const landing = (() => {
       $(id).append(image);
       return image;
     }));
-    const code = qrftGrid.qrLink('https://davidpellerin.github.io/qrft/#receive'), N = qrftGrid.LINK;
+    const code = qrftGrid.qrLink('https://davidpellerin.github.io/qrft/'), N = qrftGrid.LINK;
     let path = '';
     code.forEach((black, i) => { if (black) path += `M${i % N} ${Math.floor(i / N)}h1v1h-1z`; });
     $('scene-code').setAttribute('d', path);
@@ -55,18 +55,7 @@ const landing = (() => {
       paint();
     }, EVERY);
   }
-  still.addEventListener('change', () => { if (timer || mode === 'home') play(); });
+  still.addEventListener('change', () => { if (!$('home').hidden) play(); });
 
   return { play, stop };
 })();
-
-modes.home = {
-  enter() {
-    document.body.classList.add('landing');
-    landing.play();
-  },
-  leave() {
-    document.body.classList.remove('landing');
-    landing.stop();
-  },
-};

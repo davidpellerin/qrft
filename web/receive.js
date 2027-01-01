@@ -3,38 +3,36 @@ const video = $('video');
 
 let decoder = null, startedAt = 0, stream = null, running = false, wakeLock = null, maxRate = 0, painted = 0, fileURL = null;
 let saved = false; // whether the received file has been saved, as far as the page can tell
-let landed = false; // whether a file has arrived
-let attempt = 0; // changes whenever the camera is started or stopped
 
-function status(text, kind = '') {
+function status(text) {
   $('status').textContent = text;
-  $('status').className = kind;
-}
-
-// The runway shows whenever the camera doesn't. Another page may have been chosen meanwhile.
-function showRunway() {
-  if (mode === 'receive' && !running) runway.fly(landed);
 }
 
 function showProgress() {
-  const part = decoder ? decoder.rank / decoder.k : 0;
-  $('progress').value = part;
-  runway.progress(part);
+  $('progress').value = decoder ? decoder.rank / decoder.k : 0;
 }
 
 function duration(s) {
   return s < 60 ? `${Math.ceil(s)}s` : `${Math.floor(s / 60)}m ${Math.floor(s % 60)}s`;
 }
 
+// Leaves the camera for the page, and says why.
+function leave(text, bad) {
+  releaseCamera();
+  show('home');
+  message(text, bad);
+}
+
 async function startCamera(deviceId) {
-  stopCamera();
-  const mine = attempt;
-  $('start').hidden = true;
+  releaseCamera();
+  const mine = ++task;
+  message('Starting the camera…');
   status('Starting the camera…');
   if (!navigator.mediaDevices) {
-    status('The browser blocks the camera here. Open this page over HTTPS or on localhost.', 'bad');
+    leave('The browser blocks the camera here. Open this page over HTTPS or on localhost.', true);
     return;
   }
+  startWorkers();
   const want = { width: { ideal: 1920 }, height: { ideal: 1080 } };
   if (deviceId) want.deviceId = { exact: deviceId };
   else want.facingMode = 'environment';
@@ -48,27 +46,24 @@ async function startCamera(deviceId) {
       if (err.name !== 'OverconstrainedError') throw err;
       opened = await navigator.mediaDevices.getUserMedia({ video: { ...want, frameRate: { ideal: 60 } } });
     }
-    if (mine !== attempt) { // stopped while the browser was asking for permission
+    if (mine !== task) { // something else was chosen while the browser was asking for permission
       opened.getTracks().forEach(t => t.stop());
       return;
     }
     stream = opened;
-    video.hidden = false;
+    show('scanning'); // first, since Safari may not play a video that is hidden
     video.srcObject = stream;
     await video.play();
   } catch (err) {
-    if (mine !== attempt) return;
-    stopCamera();
-    status(`Camera unavailable: ${err.message}`, 'bad');
-    $('start').hidden = false;
+    if (mine === task) leave(`Camera unavailable: ${err.message}`, true);
     return;
   }
-  if (mine !== attempt) return;
+  if (mine !== task) return;
   const track = stream.getVideoTracks()[0];
   const current = track.getSettings().deviceId;
   maxRate = Math.round(track.getCapabilities?.().frameRate?.max || 0);
   const cams = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
-  if (mine !== attempt) return;
+  if (mine !== task) return;
   // iPhones default to a virtual camera that switches lenses. Use the main lens.
   // Camera names are only visible once the first camera has been allowed.
   const mainLens = cams.find(d => /^back camera$/i.test(d.label.trim()));
@@ -80,8 +75,6 @@ async function startCamera(deviceId) {
   errors = 0;
   keepAwake();
   status('Looking for the grid…');
-  runway.stop();
-  document.body.classList.add('scanning');
   showProgress();
   resetGuide();
   resetStats();
@@ -98,16 +91,13 @@ document.addEventListener('visibilitychange', () => {
   if (running && document.visibilityState === 'visible') keepAwake();
 });
 
-function stopCamera() {
-  attempt++;
+function releaseCamera() {
+  task++;
   running = false;
-  video.hidden = true; // or it leaves a black box
-  document.body.classList.remove('scanning');
   if (wakeLock) wakeLock.release();
   wakeLock = null;
   if (stream) stream.getTracks().forEach(t => t.stop());
   stream = null;
-  showRunway();
 }
 
 // Runs in each worker: finds and decodes the grid in one camera frame.
@@ -158,7 +148,7 @@ const MAX_ERRORS = 30; // in a row. A single bad frame does no harm
 let errors = 0;
 const workers = Math.min(6, Math.max(3, navigator.hardwareConcurrency || 4));
 let ready = false;
-// Only needed for receiving, so they wait until that is chosen.
+// Only needed for receiving, so they wait until the camera is first started.
 function startWorkers() {
   if (ready) return;
   ready = true;
@@ -187,10 +177,8 @@ function startWorkers() {
 }
 
 // Keeps the progress made so far, like stop().
-function fail(message) {
-  stopCamera();
-  status(`Decoder failed: ${message}`, 'bad');
-  $('start').hidden = false;
+function fail(text) {
+  leave(`Decoder failed: ${text}`, true);
 }
 
 // Counts over the last second, to show where frames get lost.
@@ -357,7 +345,8 @@ async function receive(packets) {
   status(`${size(got)} of ${size(decoder.length)}${pace}`);
   if (!decoder.done) return;
 
-  stopCamera();
+  releaseCamera();
+  $('hint').textContent = '';
   status('Rebuilding file…');
   await new Promise(r => setTimeout(r, 50)); // let the status paint
   try {
@@ -366,29 +355,29 @@ async function receive(packets) {
     saved = false;
     $('save').href = fileURL;
     $('save').download = file.name;
-    $('save').hidden = false;
-    showHash($('hash-text'), file.sha256);
-    $('hash').hidden = false;
-    $('headline').textContent = 'File received';
     $('file-name').textContent = file.name;
-    $('file-name').hidden = false;
-    status(`${size(file.data.length)} in ${duration(seconds)}, checksum verified`);
-    landed = true;
-    showRunway();
+    $('file-facts').textContent = `${size(file.data.length)} in ${duration(seconds)}, checksum verified`;
+    showHash($('hash-text'), file.sha256);
+    showReceived(true);
+    leave('');
     // Phones interrupt with a download prompt, so leave saving to the button there.
     if (!matchMedia('(pointer: coarse)').matches) $('save').click();
   } catch (err) {
-    status(`Could not rebuild the file: ${err.message}`, 'bad');
+    leave(`Could not rebuild the file: ${err.message}`, true);
   }
-  $('start').hidden = true;
-  $('again').hidden = false;
+  decoder = null;
+}
+
+// Puts the file that arrived where the two buttons were, and back.
+function showReceived(on) {
+  $('received').hidden = !on;
+  $('pitch').hidden = on;
 }
 
 // Keeps the progress made so far, in case the same file is received again.
 function stop() {
-  stopCamera();
-  status(decoder ? `Camera stopped at ${Math.floor(100 * decoder.rank / decoder.k)}%. Your progress is kept.` : 'Camera stopped.');
-  $('start').hidden = false;
+  if (decoder?.done) return; // it is being rebuilt
+  leave(decoder ? `Camera stopped at ${Math.floor(100 * decoder.rank / decoder.k)}%. Your progress is kept.` : '');
 }
 
 $('stop').onclick = stop;
@@ -397,27 +386,12 @@ $('details-toggle').onclick = () => {
   $('details-toggle').setAttribute('aria-expanded', detailed);
   $('quality').hidden = !detailed || !$('quality').textContent;
 };
-$('start').onclick = () => startCamera();
+$('receive').onclick = () => startCamera($('cameras').value);
 $('cameras').onchange = e => { if (running) startCamera(e.target.value); };
 $('save').onclick = () => { saved = true; };
-$('again').onclick = () => {
-  if (fileURL && !saved && !confirm("You haven't saved this file yet. Discard it?")) return;
-  if (fileURL) URL.revokeObjectURL(fileURL);
-  fileURL = decoder = null;
-  landed = false;
-  $('headline').textContent = 'Receive a file';
-  for (const id of ['again', 'save', 'hash', 'quality', 'file-name']) $(id).hidden = true;
-  startCamera($('cameras').value);
-};
-
-modes.receive = {
-  enter() {
-    startWorkers();
-    showRunway();
-  },
-  leave() {
-    // Only if the camera is on, or starting. A file that has arrived stays, to be saved later.
-    if (running || ($('start').hidden && !decoder?.done)) stop();
-    runway.stop();
-  },
+$('finish').onclick = () => {
+  if (!saved && !confirm("You haven't saved this file yet. Discard it?")) return;
+  URL.revokeObjectURL(fileURL);
+  fileURL = null;
+  showReceived(false);
 };

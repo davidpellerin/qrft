@@ -6,14 +6,13 @@ a camera and rebuilds the file. The file never touches a network.
 
 **Open it on both devices:** https://davidpellerin.github.io/qrft/
 
-It opens on **Home**, which shows how it works and has tips and the version. Choose
-**Send** or **Receive** at the top, or add `#send` or `#receive` to the address to go
-straight there. The QR code shown while sending opens Receive.
+It is a single page. **Send a file** lets you choose a file and starts sending it, and
+**Receive a file** starts the camera. Below them are how it works, tips and the version.
 
 Building needs [Node](https://nodejs.org) and nothing else. With
 [just](https://just.systems) installed, `just` lists all the commands:
 
-    just send      # build, then open the page, ready to send
+    just open      # build, then open the page
     just serve     # serve the page on localhost
     just test      # run the tests
     just publish   # publish main again, without a new merge
@@ -30,7 +29,7 @@ workflow in `.github/workflows/pages.yml`. The site holds only the built page an
 
 ## Getting the most speed
 
-Open the sender, and choose your file or drop it on the page. It starts sending right
+Press **Send a file** and choose your file, or drop it on the page. It starts sending right
 away, with a grid of 400 columns, shown 10 times a second, which works well on an iPhone
 16 and 17. Hold the phone sideways and fill its view with the grid. Press `F` for full
 screen, which fits more data in each grid.
@@ -56,12 +55,9 @@ show it.
 
 - `web/protocol.js`: the file format, packets and repair packets
 - `web/grid.js`: drawing and reading the colour grid, and error correction
-- `web/index.html`: the page, its styles, the Home text, and the switch between them
+- `web/index.html`: the page, its styles and text, and the switch to sending and receiving
 - `web/send.js`, `web/receive.js`: the two halves of the page
-- `web/sky.js`: the paper plane on the page for choosing a file
-- `web/runway.js`: the runway on the page for receiving, and its progress lights
-- `web/scene.js`: what those two share
-- `web/landing.js`: the moving picture on the landing page
+- `web/landing.js`: the moving picture at the top of the page
 - `web/rick.jpg`: nothing to see here
 - `web/vendor/`: the QR code scanner, zxing-wasm
 

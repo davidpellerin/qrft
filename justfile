@@ -10,9 +10,9 @@ build:
 test:
     node test.js
 
-# Open the page in your browser, ready to send
-send: build
-    open dist/send.html
+# Open the page in your browser, without a server
+open: build
+    open dist/index.html
 
 # Serve the page at http://localhost:8097
 serve port="8097": build
