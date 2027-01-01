@@ -161,10 +161,13 @@ const sky = (() => {
 
   let flying = false, leaving = false, request = 0;
   let time = 20, last = 0, over = 0, unfold = 0;
+  let cell = 1; // device pixels per cell of the real grid
   let sharpness = 1, pace = 16; // pace is the usual time between frames, in ms
 
   function draw() {
-    const scale = Math.min(1.5, devicePixelRatio) * sharpness;
+    // The grid's cells need every pixel to come out even. Clouds alone don't.
+    const full = unfold > 0 && sharpness === 1;
+    const scale = full ? devicePixelRatio : Math.min(1.5, devicePixelRatio) * sharpness;
     const w = Math.round(canvas.clientWidth * scale), h = Math.round(canvas.clientHeight * scale);
     if (!w || !h || gl.isContextLost()) return;
     if (canvas.width !== w || canvas.height !== h) {
@@ -180,7 +183,7 @@ const sky = (() => {
       gl.uniform1f(at.time, time);
       gl.uniform1f(at.over, over);
       gl.uniform1f(at.unfold, unfold);
-      gl.uniform1f(at.cell, Math.max(1, Math.round(4 * scale)));
+      gl.uniform1f(at.cell, cell * scale / devicePixelRatio);
       if (paper) gl.enable(gl.DEPTH_TEST);
       else gl.disable(gl.DEPTH_TEST);
       gl.drawArraysInstanced(gl.TRIANGLES, 0, paper ? MESH * MESH * 6 : 3, paper ? PLANES : 1);
@@ -196,8 +199,8 @@ const sky = (() => {
       time += ms / 1000;
       unfold = Math.max(0, Math.min(1, unfold + ms / UNFOLD * (leaving ? 1 : -1.3)));
       over += ((picker.classList.contains('over') ? 1 : 0) - over) * Math.min(1, ms * .006);
-      // Draw fewer pixels on a computer that can't keep up.
-      pace += (ms - pace) * .04;
+      // Draw fewer pixels on a computer that can't keep up, but not halfway through unfolding.
+      pace = unfold ? 16 : pace + (ms - pace) * .04;
       if (pace > 36 && sharpness > .5) {
         sharpness = Math.max(.5, sharpness * .85);
         pace = 16;
@@ -220,12 +223,16 @@ const sky = (() => {
   });
 
   return {
-    // Shows the sky. After sending, the grid folds back up into the plane.
-    fly(afterSending = false) {
+    // Shows the sky. After sending, give the size of the grid's cells, and it folds
+    // back up into the plane.
+    fly(sent = 0) {
       flying = true;
       leaving = false;
       picker.inert = false;
-      if (afterSending) unfold = 1;
+      if (sent) {
+        cell = sent;
+        unfold = 1;
+      }
       last = performance.now();
       document.body.classList.add('sky');
       wake();
@@ -238,9 +245,10 @@ const sky = (() => {
       request = 0;
       document.body.classList.remove('sky');
     },
-    // Unfolds the plane, and resolves once it covers the page.
-    leave() {
+    // Unfolds the plane into cells of the size given, and resolves once it covers the page.
+    leave(size) {
       if (!gl || !flying || still.matches || document.hidden) return Promise.resolve();
+      cell = size;
       leaving = true;
       picker.inert = true;
       return new Promise(done => setTimeout(done, (1 - unfold) * UNFOLD + 50));

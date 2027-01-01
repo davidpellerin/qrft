@@ -8,13 +8,18 @@ let [cols, fps] = STANDARD;
 let file = null; // { name, encoder } being sent
 let view = null, viewKey = '', seq = 0, paused = false, next = null, wakeLock = null;
 
-// Sizes the grid to the window, using a whole number of device pixels per cell.
+// Device pixels per cell of the grid, always a whole number. The sky uses it too.
+function cellSize(width) {
+  return Math.max(1, Math.floor(width / (cols + 2 * BORDER)));
+}
+
+// Sizes the grid to the window.
 function fit() {
   const box = $('main'), dpr = devicePixelRatio;
   const w = Math.floor(box.clientWidth * dpr), h = Math.floor(box.clientHeight * dpr);
   // A sidebar takes columns away rather than making the cells smaller, so the grid
   // can be read from just as far.
-  const all = Math.floor($('show').clientWidth * dpr), cell = Math.max(1, Math.floor(all / (cols + 2 * BORDER)));
+  const all = Math.floor($('show').clientWidth * dpr), cell = cellSize(all);
   const base = Math.min(cols, Math.floor(w / cell) - 2 * BORDER);
   const rows = Math.floor(h / cell) - 2 * BORDER;
   // Fill what is left at the sides with more columns. Stop short of the next
@@ -215,7 +220,7 @@ async function open(chosen) {
     if (chosen.size > qrft.MAX_FILE) throw new Error('files can be at most 256 MB');
     const encoder = await qrft.Encoder.create(name, new Uint8Array(await chosen.arrayBuffer()));
     if (mine !== opening) return; // another file was chosen meanwhile
-    await sky.leave();
+    await sky.leave(cellSize(innerWidth * devicePixelRatio));
     if (mine !== opening) return;
     begin({ name, encoder, size: chosen.size });
   } catch (err) {
@@ -245,12 +250,12 @@ function begin(sending) {
 }
 
 function close() {
-  const sending = Boolean(file);
+  const sent = file ? cellSize(innerWidth * devicePixelRatio) : 0;
   file = next = null;
   $('sender').hidden = true;
   $('picker').hidden = false;
   hide();
-  if (mode === 'send') sky.fly(sending);
+  if (mode === 'send') sky.fly(sent);
 }
 
 // Gives the window over to the grid, and back.
