@@ -10,7 +10,8 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
 <title>qrft</title>
 <link rel="icon" href="data:,">
 <style>
-  :root { color-scheme: light dark; --bg: light-dark(#f7f7f8, #0a0a0a); --card: light-dark(#fff, #171717); --raised: light-dark(#ececef, #262626); --line: light-dark(#dcdce0, #2c2c2c); --dim: light-dark(#63636b, #9a9aa2); --accent: #2b5df5; --ok: light-dark(#14783c, #5fd38d); --bad: light-dark(#b3261e, #ff8a80); }
+  /* Always light, to match the sending screen, which has to be white. Only the camera's screen is dark. */
+  :root { color-scheme: light; --bg: light-dark(#f7f7f8, #0a0a0a); --card: light-dark(#fff, #171717); --raised: light-dark(#ececef, #262626); --line: light-dark(#dcdce0, #2c2c2c); --dim: light-dark(#63636b, #9a9aa2); --accent: #2b5df5; --ok: light-dark(#14783c, #5fd38d); --bad: light-dark(#b3261e, #ff8a80); }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
   body { color: light-dark(#18181b, #f4f4f5); background: var(--bg); font: 16px/1.5 system-ui, sans-serif; margin: 0; min-height: 100dvh; display: flex; flex-direction: column; }
