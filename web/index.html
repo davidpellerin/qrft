@@ -172,8 +172,9 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
   #pitch #promise { display: flex; align-items: center; gap: .5rem; font-size: 1rem; font-weight: 500; }
   #promise a { color: inherit; }
   #pitch .row { margin: 0; }
-  #pitch .button { padding: .85rem 1.6rem; border-radius: 99px; font-size: 1.1rem; font-weight: 600; }
+  #pitch .button { display: inline-flex; align-items: center; justify-content: center; gap: .55rem; padding: .85rem 1.6rem; border-radius: 99px; font-size: 1.1rem; font-weight: 600; }
   #pitch .button:not(.primary) { background: #fff; border-color: transparent; }
+  @media (max-width: 30rem) { #pitch .button { padding: .85rem 1rem; gap: .4rem; font-size: 1rem; } } /* side by side on a phone */
   #scene { display: block; width: 100%; overflow: visible; font-family: system-ui, sans-serif; }
   #scene image { image-rendering: pixelated; }
   #scene:not(.done) .after, #scene.done .before { visibility: hidden; }
@@ -335,8 +336,8 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
       <h2>Send files from screen to camera</h2>
       <p>qrft turns a file into an animated code. Point a phone at it, and the phone rebuilds the file. Nothing to install, no account, and the file never touches a network.</p>
       <div class="row">
-        <a class="button primary" href="#send">Send a file</a>
-        <a class="button receive" href="#receive">Receive a file</a>
+        <a class="button primary" href="#send"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="5" width="15" height="10.5" rx="1.5"/><path d="M2 19h20"/></svg>Send a file</a>
+        <a class="button receive" href="#receive"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.75"/><path d="M11 5.75h2"/></svg>Receive a file</a>
       </div>
       <p id="promise"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7.5 3v5.5c0 4.5-3 7.8-7.5 9.5-4.5-1.7-7.5-5-7.5-9.5V6zM8.5 12l2.5 2.5 4.5-5"/></svg><span>No ads, analytics, trackers or cookies. <a href="https://github.com/davidpellerin/qrft">Read the code</a></span></p>
     </div>
