@@ -44,6 +44,10 @@ the receiver to see how many bands it reads. If it reads few, press `[` for a co
 grid or `-` to slow down. If it reads them all, try `]` and `+`. Press `0` to go back
 to the standard settings. None of these lose the progress made so far.
 
+**Add a logo** puts a picture, such as a conference logo, in the middle of the grid. No data
+goes there, so sending is about 10% slower but no harder to read. The browser remembers
+it.
+
 Files can be up to 256 MB. The receiver checks the SHA-256 itself, and both sides
 show it.
 

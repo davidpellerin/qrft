@@ -47,6 +47,8 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
   #choose .icon { width: 4rem; height: 4rem; padding: 1.1rem; margin-bottom: .75rem; border-radius: 50%; color: var(--dim); background: var(--raised); }
   #choose b { font-size: 1.15rem; font-weight: 600; }
   @media (pointer: coarse) { .drop { display: none; } #choose .dim::first-letter { text-transform: uppercase; } }
+  #branding { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .5rem; }
+  #logo { max-width: 8rem; height: 2.6rem; object-fit: contain; padding: .25rem; background: #fff; border: 1px solid var(--line); border-radius: 8px; }
   #message { margin: 0; overflow-wrap: anywhere; }
   #message:empty { display: none; }
   #message.bad { color: var(--bad); }
@@ -158,6 +160,12 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
     <span class="dim"><span class="drop">or drop it here, </span>up to 256 MB</span>
   </button>
   <input id="file" type="file" hidden>
+  <div id="branding">
+    <img id="logo" alt="Your logo" hidden>
+    <button id="logo-add" title="Shown in the middle of the code">Add a logo</button>
+    <button id="logo-remove" hidden>Remove</button>
+    <input id="logo-file" type="file" accept="image/*" hidden>
+  </div>
   <p id="message" role="status"></p>
 </section>
 <section id="sender" hidden>
@@ -230,6 +238,10 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
     <summary>What if it's slow or gets stuck?</summary>
     <p>Fill the camera's view with the code, and use full screen on the sender. If it still struggles, press <kbd>[</kbd> on the sender for a coarser grid or <kbd>-</kbd> to slow down. If it's going well, <kbd>]</kbd> and <kbd>+</kbd> do the opposite.</p>
     <p>Changing these keeps the progress made so far. <b>Details</b> on the receiver shows how much of each grid it reads.</p>
+  </details>
+  <details class="card">
+    <summary>Can I add my own logo?</summary>
+    <p>Yes. Choose <b>Add a logo</b> before you pick a file, and it appears in the middle of the code. It makes sending about 10% slower. Your browser remembers it for next time.</p>
   </details>
   <details class="card">
     <summary>What are the sender's keyboard shortcuts?</summary>

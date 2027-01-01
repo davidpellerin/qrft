@@ -6,7 +6,7 @@ const { execFileSync } = require('child_process');
 const { buildPages } = require('./build.js');
 require('./web/protocol.js');
 require('./web/grid.js');
-const { PACKET, layout, encode, decode, qrCode, rsEncode, rsDecode } = qrftGrid;
+const { PACKET, MARGIN, holeFor, layout, encode, decode, qrCode, rsEncode, rsDecode } = qrftGrid;
 
 let seed = 1; // reproducible randomness
 function random() {
@@ -31,15 +31,25 @@ function testReedSolomon() {
 }
 
 // Draws grids at 4 pixels per cell and reads them back, sharp and then blurred.
-// Half of them hold a picture: a dark disc on a bright background.
+// Some hold a picture: a dark disc on a bright background. Some have a hole for a
+// logo, filled with coloured noise here.
 function testGrid() {
   const SCALE = 4;
-  for (const [cols, rows, picture] of [[160, 90], [240, 135], [333, 201]].flatMap(s => [[...s, false], [...s, true]])) {
-    const lay = layout(cols, rows, picture);
+  for (const [cols, rows, picture, shape] of [[160, 90], [240, 135], [333, 201]].flatMap(s =>
+    [false, true].flatMap(p => [0, 1, 4, 0.5].map(shape => [...s, p, shape])))) {
+    const lay = layout(cols, rows, picture, shape ? holeFor(cols, rows, shape) : '');
+    const { gap } = lay;
+    if (gap) {
+      const plain = layout(cols, rows, picture).data.length;
+      assert(lay.data.length > plain * 0.8 && lay.data.length < plain, `hole of ${gap.w}x${gap.h} in ${cols}x${rows}`);
+    }
     const dots = Uint8Array.from({ length: cols * rows }, (_, i) =>
       Math.hypot(i % cols - cols / 2, Math.floor(i / cols) - rows / 2) < rows / 3 ? 0 : 1);
     const packets = Array.from({ length: lay.packets }, () => bytes(PACKET));
     const cells = encode(lay, packets, dots);
+    if (gap) for (let y = gap.y + MARGIN; y < gap.y + gap.h - MARGIN; y++) {
+      for (let x = gap.x + MARGIN; x < gap.x + gap.w - MARGIN; x++) cells[y * cols + x] = byte() & 7;
+    }
     if (picture) assert(lay.data.every(at => (cells[at] >> 1 & 1) === dots[at]), 'picture');
     const width = cols * SCALE, height = rows * SCALE, data = new Uint8ClampedArray(width * height * 4);
     for (let y = 0; y < height; y++) {
@@ -83,7 +93,7 @@ async function testCodes() {
     const [found] = await ZXingWASM.readBarcodes({ width: size, height: size, data }, { formats: ['QRCode'] });
     return found?.text;
   }
-  for (const text of ['QRFT1 0 80 50', 'QRFT1 3 240 135', 'QRFT1 2 480 1000', 'QRFT1 3 480 1000 P']) {
+  for (const text of ['QRFT1 0 80 50', 'QRFT1 3 240 135', 'QRFT1 2 480 1000', 'QRFT1 3 480 1000 P', 'QRFT1 3 480 1000 GZZ']) {
     const code = qrCode(text);
     assert.equal(await scan((x, y) => code[y * 21 + x], 21), text);
   }

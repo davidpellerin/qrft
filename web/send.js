@@ -20,7 +20,8 @@ function fit() {
     Math.floor(w / cell) - 2 * BORDER, Math.floor((rows + 2 * BORDER) * 16 / 9) - 2 * BORDER));
   const key = [wide, rows, cell, dpr].join();
   if (key === viewKey) return;
-  const lay = rows >= 50 && w >= cell * (cols + 2 * BORDER) ? qrftGrid.layout(wide, rows, Boolean(clip)) : null;
+  const hole = logo ? qrftGrid.holeFor(wide, rows, logo.width / logo.height) : '';
+  const lay = rows >= 50 && w >= cell * (cols + 2 * BORDER) ? qrftGrid.layout(wide, rows, Boolean(clip), hole) : null;
   if (!lay || lay.packets < 1) {
     view = null;
     viewKey = key;
@@ -36,6 +37,78 @@ function prepare() {
   const { lay, cell, dpr } = view, { encoder } = file;
   const packets = Array.from({ length: lay.packets }, () => encoder.packet(encoder.packetID(seq++)));
   return { cells: qrftGrid.encode(lay, packets, clip && dance(lay)), lay, cell, dpr };
+}
+
+// --- Logo ---
+//
+// Shown in the middle of the grid. The browser keeps it for next time.
+const LOGO_KEY = 'qrft-logo', LOGO_MAX = 800; // pixels on the longer side
+let logo = null; // a canvas
+
+async function loadLogo(url) {
+  const image = new Image();
+  image.src = url;
+  await image.decode();
+  const w = image.naturalWidth || LOGO_MAX, h = image.naturalHeight || LOGO_MAX; // an SVG may not say
+  const vector = url.startsWith('data:image/svg'), scale = Math.min(vector ? Infinity : 1, LOGO_MAX / Math.max(w, h));
+  const made = document.createElement('canvas');
+  made.width = Math.max(1, Math.round(w * scale));
+  made.height = Math.max(1, Math.round(h * scale));
+  const c = made.getContext('2d');
+  c.imageSmoothingQuality = 'high';
+  c.drawImage(image, 0, 0, made.width, made.height);
+  // A white logo on a transparent background would vanish on the white grid.
+  const { data } = c.getImageData(0, 0, made.width, made.height);
+  let solid = 0, light = 0;
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3] < 128) continue;
+    solid++;
+    if (Math.min(data[i], data[i + 1], data[i + 2]) > 200) light++;
+  }
+  if (!solid) throw new Error('the picture is empty');
+  if (solid < data.length / 4 * 0.98 && light > solid * 0.9) {
+    const pad = Math.round(Math.max(made.width, made.height) * 0.06), copy = document.createElement('canvas');
+    copy.width = made.width + 2 * pad;
+    copy.height = made.height + 2 * pad;
+    const d = copy.getContext('2d');
+    d.fillStyle = '#111';
+    d.fillRect(0, 0, copy.width, copy.height);
+    d.drawImage(made, pad, pad);
+    return copy;
+  }
+  return made;
+}
+
+function setLogo(made) {
+  logo = made;
+  $('logo').hidden = $('logo-remove').hidden = !logo;
+  $('logo').src = logo ? logo.toDataURL() : 'data:,';
+  $('logo-add').textContent = logo ? 'Change logo' : 'Add a logo';
+  refit();
+}
+
+// Not being able to keep it does no harm: it still works until the page closes.
+function keepLogo() {
+  try {
+    if (logo) localStorage.setItem(LOGO_KEY, logo.toDataURL());
+    else localStorage.removeItem(LOGO_KEY);
+  } catch {}
+}
+
+async function chooseLogo(chosen) {
+  try {
+    const url = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(chosen);
+    });
+    setLogo(await loadLogo(url));
+    keepLogo();
+    message('');
+  } catch {
+    message(`Could not use ${chosen.name} as a logo. Try a PNG, JPEG or SVG.`, true);
+  }
 }
 
 // --- Never gonna give you up ---
@@ -116,6 +189,13 @@ function draw({ cells, lay, cell, dpr }) {
     for (let r = 1; r < cell; r++) px.copyWithin(start + r * w, start, start + w);
   }
   ctx.putImageData(image, 0, 0);
+  if (!logo || !lay.gap) return;
+  const { gap } = lay, room = 2 * qrftGrid.MARGIN;
+  const scale = Math.min((gap.w - room) / logo.width, (gap.h - room) / logo.height) * cell;
+  if (scale <= 0) return;
+  const lw = logo.width * scale, lh = logo.height * scale;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(logo, (BORDER + gap.x + gap.w / 2) * cell - lw / 2, (BORDER + gap.y + gap.h / 2) * cell - lh / 2, lw, lh);
 }
 
 // Fills up each time as many packets have been shown as it takes to hold the file.
@@ -285,6 +365,20 @@ $('file').onchange = e => {
   e.target.value = ''; // so choosing the same file again still counts
   if (chosen) open(chosen);
 };
+$('logo-add').onclick = () => $('logo-file').click();
+$('logo-remove').onclick = () => {
+  setLogo(null);
+  keepLogo();
+};
+$('logo-file').onchange = e => {
+  const [chosen] = e.target.files;
+  e.target.value = '';
+  if (chosen) chooseLogo(chosen);
+};
+try {
+  const kept = localStorage.getItem(LOGO_KEY);
+  if (kept) loadLogo(kept).then(made => { if (!logo) setLogo(made); }, () => {});
+} catch {}
 addEventListener('dragover', e => {
   e.preventDefault();
   $('picker').classList.add('over');
