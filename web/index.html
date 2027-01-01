@@ -188,15 +188,9 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
   #questions .eyebrow::before { background: #12a150; }
   #steps { list-style: none; max-width: 64rem; margin: 0 auto; padding: 1.5rem 1.25rem 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1.5rem 2.5rem; counter-reset: step; }
   #steps li { counter-increment: step; }
-  #steps li { position: relative; }
-  #steps li::before { content: counter(step); position: relative; z-index: 1; display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; color: #fff; background: #2b5df5; font-weight: 600; }
+  #steps li::before { content: counter(step); display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; color: #fff; background: #2b5df5; font-weight: 600; }
   #steps li:nth-child(2)::before { color: #111; background: #f2b705; }
   #steps li:nth-child(3)::before { background: #12a150; }
-  @media (min-width: 56rem) { /* three across: a dashed flight path through the badges, plane at the end */
-    #steps { position: relative; }
-    #steps::before { content: ""; position: absolute; top: calc(1.5rem + 1rem); left: calc(1.25rem + 1rem); width: calc(2 * ((100% - 2.5rem - 5rem) / 3 + 2.5rem)); border-top: 2px dashed rgb(43 93 245 / .35); }
-    #steps::after { content: ""; position: absolute; top: calc(1.5rem + 1rem - 9px); left: calc(1.25rem + 1rem + 2 * ((100% - 2.5rem - 5rem) / 3 + 2.5rem) + 6px); width: 18px; height: 18px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232b5df5' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M22 2 11 13'/%3E%3Cpath d='M22 2 15 22l-4-9-9-4z'/%3E%3C/svg%3E") center/contain no-repeat; transform: rotate(8deg); }
-  }
   #steps h3 { margin: .7rem 0 .2rem; font-size: 1.25rem; letter-spacing: -.02em; }
   #steps p { margin: 0; color: var(--dim); }
   #steps p b { color: #18181b; }
