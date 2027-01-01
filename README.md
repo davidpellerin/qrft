@@ -29,10 +29,10 @@ The site is served from the `gh-pages` branch, which holds only the built page a
 
 ## Getting the most speed
 
-Open the sender, choose your file and press **Start**. It starts with a grid of 400 columns, shown 10
-times a second, which works well on an iPhone 16 and 17. Hold the phone sideways and
-fill its view with the grid. Press `F` for full screen, which fits more data in
-each grid.
+Open the sender, and choose your file or drop it on the page. It starts sending right
+away, with a grid of 400 columns, shown 10 times a second, which works well on an iPhone
+16 and 17. Hold the phone sideways and fill its view with the grid. Press `F` for full
+screen, which fits more data in each grid.
 
 The sender can't tell when the phone has the whole file, so press **Stop** when it
 does. You can then send another file at the same speed.

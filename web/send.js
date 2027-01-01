@@ -6,7 +6,6 @@ const BORDER = 3; // white cells around the grid
 const STANDARD = [400, 10]; // columns and grids per second. Works well on an iPhone 16 and 17
 let [cols, fps] = STANDARD;
 let file = null; // { name, encoder } being sent
-let ready = null; // the same, for the file chosen on the first screen
 let view = null, viewKey = '', seq = 0, paused = false, next = null, wakeLock = null;
 
 // Sizes the grid to the window, using a whole number of device pixels per cell.
@@ -208,28 +207,15 @@ function message(text, bad = false) {
   $('message').className = bad ? 'bad' : '';
 }
 
-// Shows the chosen file, if there is one, and whether it can be sent.
-function setReady(chosen) {
-  ready = chosen;
-  $('start-sending').disabled = !ready;
-  $('unchosen').hidden = Boolean(ready);
-  $('chosen').hidden = !ready;
-  if (ready) $('chosen').textContent = `${size(ready.size)} · choose another`;
-  $('choose-title').textContent = ready ? ready.name : 'Choose a file to send';
-}
-
 let opening = 0;
 async function open(chosen) {
   const { name } = chosen, mine = ++opening;
-  setReady(null);
   message(`Preparing ${name}…`);
   try {
     if (chosen.size > qrft.MAX_FILE) throw new Error('files can be at most 256 MB');
     const encoder = await qrft.Encoder.create(name, new Uint8Array(await chosen.arrayBuffer()));
     if (mine !== opening) return; // another file was chosen meanwhile
-    message('');
-    setReady({ name, encoder, size: chosen.size });
-    $('start-sending').focus();
+    begin({ name, encoder, size: chosen.size });
   } catch (err) {
     if (mine !== opening) return;
     message(`Could not open ${name}: ${err.message}`, true);
@@ -351,7 +337,6 @@ $('done').onclick = () => {
   close();
   fullScreen(false);
 };
-$('start-sending').onclick = () => begin({ ...ready }); // a copy, so that an earlier run of it ends
 $('choose').onclick = () => $('file').click();
 $('file').onchange = e => {
   const [chosen] = e.target.files;

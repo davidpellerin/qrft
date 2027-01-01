@@ -48,7 +48,6 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
   #choose .icon { width: 4rem; height: 4rem; padding: 1.1rem; margin-bottom: .75rem; border-radius: 50%; color: var(--dim); background: var(--raised); }
   #choose b { max-width: 100%; overflow-wrap: anywhere; font-size: 1.15rem; font-weight: 600; }
   @media (pointer: coarse) { .drop { display: none; } #choose .dim::first-letter { text-transform: uppercase; } }
-  #start-sending { min-width: 12rem; }
   #message { margin: 0; overflow-wrap: anywhere; }
   #message:empty { display: none; }
   #message.bad { color: var(--bad); }
@@ -206,12 +205,10 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
 <section id="picker">
   <button id="choose" class="card">
     <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M12 17v-6M9.5 13.5 12 11l2.5 2.5"/></svg>
-    <b id="choose-title">Choose a file to send</b>
-    <span id="chosen" class="dim" hidden></span>
-    <span id="unchosen" class="dim"><span class="drop">or drop it here, </span>up to 256 MB</span>
+    <b>Choose a file to send</b>
+    <span class="dim"><span class="drop">or drop it here, </span>up to 256 MB</span>
   </button>
   <input id="file" type="file" hidden>
-  <button id="start-sending" class="primary" disabled>Start</button>
   <p id="message" role="status"></p>
 </section>
 <section id="sender" hidden>
@@ -291,7 +288,7 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
   <details class="card" open>
     <summary>How do I use it?</summary>
     <ol>
-      <li>On the sending device, choose <b>Send</b>, pick a file and press <b>Start</b>.</li>
+      <li>On the sending device, choose <b>Send</b> and pick a file. It starts sending right away.</li>
       <li>On the receiving device, open this page, choose <b>Receive</b>, tap <b>Start camera</b> and allow access.</li>
       <li>Turn the phone sideways and fit all four corners of the code in view.</li>
       <li>Hold steady until it finishes, then save the file.</li>
