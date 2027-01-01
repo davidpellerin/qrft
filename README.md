@@ -57,6 +57,7 @@ show it.
 - `web/grid.js`: drawing and reading the colour grid, and error correction
 - `web/index.html`: the page, its styles, the About text, and the switch between them
 - `web/send.js`, `web/receive.js`: the two halves of the page
+- `web/sky.js`: the paper plane on the page for choosing a file
 - `web/rick.jpg`: nothing to see here
 - `web/vendor/`: the QR code scanner, zxing-wasm
 

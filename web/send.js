@@ -215,9 +215,12 @@ async function open(chosen) {
     if (chosen.size > qrft.MAX_FILE) throw new Error('files can be at most 256 MB');
     const encoder = await qrft.Encoder.create(name, new Uint8Array(await chosen.arrayBuffer()));
     if (mine !== opening) return; // another file was chosen meanwhile
+    await sky.leave();
+    if (mine !== opening) return;
     begin({ name, encoder, size: chosen.size });
   } catch (err) {
     if (mine !== opening) return;
+    if (mode === 'send') sky.fly(); // in case it was unfolding for an earlier file
     message(`Could not open ${name}: ${err.message}`, true);
   }
 }
@@ -234,6 +237,7 @@ function begin(sending) {
   showState();
   fillSidebar(file);
   showHash($('send-hash'), file.encoder.sha256);
+  sky.stop();
   $('picker').hidden = true;
   $('sender').hidden = false;
   if (mode === 'send') show(); // another tab may have been chosen meanwhile
@@ -241,10 +245,12 @@ function begin(sending) {
 }
 
 function close() {
+  const sending = Boolean(file);
   file = next = null;
   $('sender').hidden = true;
   $('picker').hidden = false;
   hide();
+  if (mode === 'send') sky.fly(sending);
 }
 
 // Gives the window over to the grid, and back.
@@ -368,9 +374,11 @@ addEventListener('drop', e => {
 modes.send = {
   enter() {
     if (file) show();
+    else sky.fly();
   },
   leave() {
     hide();
+    sky.stop();
     fullScreen(false);
   },
 };

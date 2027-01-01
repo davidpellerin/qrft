@@ -18,9 +18,9 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
   button, select, a.button { font: inherit; padding: .5rem 1rem; border: 1px solid var(--line); border-radius: 8px; background: none; color: inherit; text-decoration: none; max-width: 100%; }
   button { cursor: pointer; }
   button:hover { border-color: currentColor; }
-  .primary, a.primary { display: inline-flex; align-items: center; justify-content: center; padding: .75rem 1.5rem; font-weight: 600; color: #fff; background: var(--accent); border-color: transparent; }
+  .primary, a.primary { display: inline-flex; align-items: center; justify-content: center; padding: .75rem 1.5rem; font-weight: 600; color: light-dark(#fff, #111); background: light-dark(#111, #f4f4f5); border-color: transparent; }
   .primary:disabled { opacity: .4; cursor: default; }
-  .primary:hover:enabled, a.primary:hover { background: #1f4fe0; border-color: transparent; }
+  .primary:hover:enabled, a.primary:hover { background: light-dark(#333, #fff); border-color: transparent; }
   .icon { width: 1.25em; height: 1.25em; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
   .dim { color: var(--dim); }
@@ -42,16 +42,24 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
 
   /* --- Sending --- */
   #send-page { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-  #picker { width: 100%; max-width: 41rem; margin: 0 auto; padding: clamp(1rem, 6vh, 3rem) 1rem; display: grid; justify-items: center; gap: 1rem; text-align: center; }
-  #choose { width: 100%; padding: 2.5rem 1.5rem; display: grid; justify-items: center; gap: .35rem; }
-  #choose:hover { border-color: light-dark(#a9a9b2, #55555a); }
-  .over #choose { border-color: var(--accent); background: light-dark(#eaf0ff, #131c33); }
-  #choose .icon { width: 4rem; height: 4rem; padding: 1.1rem; margin-bottom: .75rem; border-radius: 50%; color: var(--dim); background: var(--raised); }
-  #choose b { max-width: 100%; overflow-wrap: anywhere; font-size: 1.15rem; font-weight: 600; }
-  @media (pointer: coarse) { .drop { display: none; } #choose .dim::first-letter { text-transform: uppercase; } }
-  #message { margin: 0; overflow-wrap: anywhere; }
+  /* Choosing a file: words over a sky that fills the window, behind the toolbar too. sky.js draws it,
+     and fades the words with --words. */
+  .sky { color: #111; background: #8fccf5; overflow: hidden; }
+  .sky #bar { position: relative; z-index: 1; background: none; border-color: transparent; }
+  .sky #bar small { display: none; }
+  #picker { position: fixed; inset: 0; }
+  #sky { display: block; width: 100%; height: 100%; background: linear-gradient(#3385e6, #8fccf5 50%, #ffcc9e); }
+  #words { position: absolute; left: max(env(safe-area-inset-left), clamp(1.25rem, 7vw, 8rem)); right: 1.25rem; top: 50%; transform: translateY(-50%); display: grid; justify-items: start; gap: 1.1rem; opacity: var(--words, 1); pointer-events: none; }
+  #words h2, #words p { margin: 0; }
+  #words h2 { font-size: clamp(3rem, 7.4vw, 7rem); font-weight: 800; line-height: 1; letter-spacing: -.05em; }
+  #words > p { font-size: clamp(1rem, 1.3vw, 1.2rem); }
+  #choose { padding: .95rem 1.7rem; border-radius: 99px; font-size: 1.1rem; pointer-events: auto; transition: transform .2s; }
+  #choose:hover { transform: scale(1.04); }
+  #words #message { position: absolute; top: calc(100% + 1rem); max-width: 100%; padding: .4rem 1rem; border-radius: 1.2rem; font-size: 1rem; background: #fff; overflow-wrap: anywhere; }
   #message:empty { display: none; }
   #message.bad { color: var(--bad); }
+  @media (orientation: portrait), (max-width: 45rem) { #words { top: calc(env(safe-area-inset-top) + 5.75rem); transform: none; } }
+  @media (prefers-reduced-motion: reduce) { #choose { transition: none; } }
 
   .sending { height: 100dvh; color: #111; background: #fff; overflow: hidden; color-scheme: light; }
   #sender { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
@@ -204,13 +212,14 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
 </header>
 <div id="send-page" hidden>
 <section id="picker">
-  <button id="choose" class="card">
-    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M12 17v-6M9.5 13.5 12 11l2.5 2.5"/></svg>
-    <b>Choose a file to send</b>
-    <span class="dim"><span class="drop">or drop it here, </span>up to 256 MB</span>
-  </button>
+  <canvas id="sky" aria-hidden="true"></canvas>
+  <div id="words">
+    <h2>Send a file</h2>
+    <p>It flies from this screen to your phone’s camera.<br>Up to 256 MB.</p>
+    <button id="choose" class="primary">Choose a file</button>
+    <p id="message" role="status"></p>
+  </div>
   <input id="file" type="file" hidden>
-  <p id="message" role="status"></p>
 </section>
 <section id="sender" hidden>
   <div id="show">
@@ -376,6 +385,7 @@ function followAddress() {
 addEventListener('hashchange', followAddress);
 addEventListener('DOMContentLoaded', followAddress); // by when both halves below have run
 </script>
+<script>/*{{SKY}}*/</script>
 <!-- Modules, so that each half keeps its names to itself. -->
 <script type="module">/*{{SEND}}*/</script>
 <script type="module">/*{{RECEIVE}}*/</script>
