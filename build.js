@@ -1,5 +1,6 @@
 // Builds the site into dist/:
 //   dist/index.html  the whole app, a single HTML file with no external dependencies
+//   dist/preview.png the picture shown with shared links. The page itself doesn't load it
 //   dist/send.html   forwards old links to the sender, which used to be its own page
 const fs = require('fs');
 const path = require('path');
@@ -37,4 +38,6 @@ if (require.main === module) {
     fs.writeFileSync(path.join(dist, name), page);
     console.log(`Built dist/${name}`);
   }
+  fs.copyFileSync(path.join(__dirname, 'web', 'preview.png'), path.join(dist, 'preview.png'));
+  console.log('Built dist/preview.png');
 }
