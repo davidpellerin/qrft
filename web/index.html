@@ -172,7 +172,7 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
   #scene.go #key-go { fill: #1c5fcc; }
   #scene.write #phone-placeholder, #scene:not(.write) #phone-typed, #scene.went #phone-typed, #scene:not(.went) #phone-address { display: none; }
   #phone-loading { transform: scaleX(0); transform-origin: 54px 0; }
-  #scene.went #phone-loading { transform: none; transition: transform .5s ease-out; }
+  #scene.went #phone-loading { transform: none; transition: transform .25s ease-out; }
   #scene.site #phone-loading, #scene:not(.site) #phone-site, #scene:not(.camera) #phone-camera, #scene.camera #phone-bar { display: none; }
   #scene.tap-receive #phone-receive { fill: #555; }
   #ask { transform-origin: 102px 216px; transition: transform .2s ease-out, opacity .2s, visibility .2s; }
@@ -192,7 +192,7 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
   #caret, .caret { animation: blink 1s step-end infinite; }
   @keyframes blink { 50% { opacity: 0; } }
   #loading { transform: scaleX(0); transform-origin: 211px 0; }
-  #scene.visit #loading { transform: none; transition: transform .5s ease-out; }
+  #scene.visit #loading { transform: none; transition: transform .25s ease-out; }
   #scene.loaded #loading, #scene:not(.loaded) #site, #scene:not(.grid) #site-sending { display: none; }
   #scene.aim #site-send { fill: #333; }
   #scene.aim.click #site-send { fill: #555; }
@@ -202,7 +202,7 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
   #scene.chosen #chosen-text { fill: #fff; }
   #scene:not(.chosen) #chooser-open { opacity: .4; }
   #scene.chosen.confirm #chooser-open { fill: #1c5fcc; }
-  #cursor { transition: transform .6s cubic-bezier(.45, .05, .25, 1); }
+  #cursor { transition: transform .5s cubic-bezier(.45, .05, .25, 1); }
   #cursor-size { transition: transform .1s; }
   #scene.click #cursor-size { transform: scale(.86); }
   #scene.quiet #cursor, #scene.aim #arrow, #scene:not(.aim) #pointer { visibility: hidden; }

@@ -4,28 +4,28 @@
 const landing = (() => {
   const FRAMES = 6, COLS = 114, ROWS = 72;
   const EVERY = 125; // ms for each tick. A grid stays for two, to be easy on the eyes
-  const SITE = 'qrft.me', TYPE = 25; // typed one letter per tick, from this one on
-  const THUMB = 93; // the same on the phone
-  const SCAN = [141, 169]; // while the phone reads the grid
-  const AWAY = 208, CLOSE = AWAY + 6; // when the phone leaves, and then the browser closes
-  const END = CLOSE + 6, STILL = 190; // the last tick, and the one to show to people who want no motion
+  const SITE = 'qrft.me', TYPE = 11; // typed two letters per tick, from this one on
+  const THUMB = 57; // the same on the phone
+  const SCAN = [92, 116]; // while the phone reads the grid
+  const AWAY = 150, CLOSE = AWAY + 6; // when the phone leaves, and then the browser closes
+  const END = CLOSE + 6, STILL = 130; // the last tick, and the one to show to people who want no motion
   // From which tick until which each class is on the picture. The styles do the rest.
   const CUES = {
     // The Mac
-    hover: [[9, 17]], launch: [[12, 20]], open: [[19, CLOSE]],
-    typed: [[TYPE, CLOSE]], visit: [[34, CLOSE]], loaded: [[38, CLOSE]],
-    aim: [[44, 49]], choose: [[49, 65]], chosen: [[56, 68]], confirm: [[63, 65]], grid: [[65, CLOSE]],
-    click: [[11, 12], [47, 48], [56, 57], [63, 64]], quiet: [[22, 39], [70, AWAY + 2]],
+    hover: [[3, 8]], launch: [[5, 9]], open: [[8, CLOSE]],
+    typed: [[TYPE, CLOSE]], visit: [[15, CLOSE]], loaded: [[17, CLOSE]],
+    aim: [[20, 24]], choose: [[24, 38]], chosen: [[30, 40]], confirm: [[36, 38]], grid: [[38, CLOSE]],
+    click: [[5, 6], [22, 23], [30, 31], [36, 37]], quiet: [[10, 17], [42, AWAY + 2]],
     // The iPhone
-    phone: [[69, AWAY]], app: [[82, END - 1]], keys: [[88, 103]], write: [[THUMB, END - 1]],
-    pop: [[THUMB, THUMB + SITE.length]], went: [[103, END - 1]], site: [[107, END - 1]], ask: [[116, 124]],
-    camera: [[125, END - 1]], level: [[131, END - 1]], done: [[SCAN[1], END - 1]],
-    touch: [[80, 82], [86, 88], [101, 103], [113, 115], [122, 124]],
-    'tap-app': [[81, 82]], go: [[101, 103]], 'tap-receive': [[113, 115]], 'tap-allow': [[122, 124]],
+    phone: [[41, AWAY]], app: [[50, END - 1]], keys: [[54, 63]], write: [[THUMB, END - 1]],
+    pop: [[THUMB, THUMB + Math.ceil(SITE.length / 2)]], went: [[63, END - 1]], site: [[65, END - 1]], ask: [[71, 78]],
+    camera: [[78, END - 1]], level: [[83, END - 1]], done: [[SCAN[1], END - 1]],
+    touch: [[48, 50], [53, 55], [61, 63], [69, 71], [76, 78]],
+    'tap-app': [[49, 50]], go: [[61, 63]], 'tap-receive': [[69, 71]], 'tap-allow': [[76, 78]],
   };
   // Where the mouse goes, and when it sets off.
-  const MOUSE = [[0, 470, 330], [4, 264, 470], [39, 122, 318], [51, 345, 236], [58, 556, 318], [66, 600, 300], [AWAY + 2, 470, 330]];
-  const TOUCH = [[0, 79, 408], [84, 95, 411], [100, 180, 413], [110, 62, 194], [119, 139, 229]]; // and the finger
+  const MOUSE = [[0, 400, 400], [1, 264, 470], [17, 122, 318], [25, 345, 236], [31, 556, 318], [39, 600, 300], [AWAY + 2, 400, 400]];
+  const TOUCH = [[0, 79, 408], [51, 95, 411], [60, 180, 413], [67, 62, 194], [73, 139, 229]]; // and the finger
   const KEYS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'], KEY = 19.5;
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   let screens = null, timer = 0, tick = 0;
@@ -87,13 +87,13 @@ const landing = (() => {
     $('app-name').textContent = $('scene').classList.contains('open') ? 'Safari' : 'Finder';
     const [, left, top] = TOUCH.findLast(([from]) => at >= from);
     $('touch').setAttribute('transform', `translate(${left} ${top})`);
-    const typed = SITE.slice(0, Math.max(0, at - THUMB + 1));
+    const typed = SITE.slice(0, Math.max(0, (at - THUMB + 1) * 2));
     $('phone-text').textContent = typed;
     if (typed) {
       $('key-letter').textContent = typed.at(-1);
       $('key-pop').setAttribute('transform', `translate(${keyAt(typed.at(-1))})`);
     }
-    $('typed-text').textContent = SITE.slice(0, Math.max(0, at - TYPE + 1));
+    $('typed-text').textContent = SITE.slice(0, Math.max(0, (at - TYPE + 1) * 2));
     const read = (at - SCAN[0]) / (SCAN[1] - SCAN[0] - 1);
     $('scene-bar').setAttribute('width', 230 * Math.min(1, Math.max(0, read)));
   }
