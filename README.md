@@ -24,8 +24,8 @@ Browsers only allow camera access on HTTPS or localhost, so use the public
 site on phones.
 
 Merging into `main` tests, builds and publishes the site, using the GitHub Actions
-workflow in `.github/workflows/pages.yml`. The site holds only the built page and
-`send.html`, which forwards old links to it.
+workflow in `.github/workflows/pages.yml`. The site holds only the built page,
+the picture for shared links, and `send.html`, which forwards old links to the page.
 
 ## Getting the most speed
 
