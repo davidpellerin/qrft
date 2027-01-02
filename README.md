@@ -34,8 +34,8 @@ away, with a grid of 400 columns, shown 10 times a second, which works well on a
 16 and 17. Hold the phone sideways and fill its view with the grid. Press `F` for full
 screen, which fits more data in each grid.
 
-The sender can't tell when the phone has the whole file, so press **Stop** when it
-does. You can then send another file at the same speed.
+The sender can't tell when the phone has the whole file, so keep it open until the phone
+says **File received**, then press **Stop**. You can then send another file at the same speed.
 
 Full screen shows only the grid, to fit as much data as possible. Move the mouse to see
 the controls, and press `Esc` to leave. The keys work there too: `Space` pauses. The
@@ -48,7 +48,13 @@ In a wide window, a sidebar next to the grid shows the file's name, size and SHA
 and a QR code that opens the page on a phone, for sending to a room full of people.
 Sending is about 20% slower with it. Full screen hides it, and so does pressing `S`.
 
-Files can be up to 256 MB. The receiver checks the SHA-256 itself, and both sides
+qrft is best for files under 15 MB, as you have to hold the phone still the whole time. Files
+can be up to 256 MB. At the standard settings, a typical computer screen sends 166 to 277 KB/s,
+so 15 MB takes 1 to 2 minutes and 256 MB takes 16 to 26 minutes, or longer if the phone
+misses packets. The sender shows an estimate of the whole time for your file. It can't
+count down, as it doesn't know what the phone has. The phone shows the time left.
+
+The receiver checks the SHA-256 itself, and both sides
 show it.
 
 ## Code

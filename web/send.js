@@ -153,6 +153,14 @@ function showPlay() {
   $('played').style.transform = `scaleX(${part})`;
 }
 
+// Says roughly how long something takes. Rounds up, as phones miss a few packets.
+function roughly(seconds) {
+  if (seconds <= 5) return 'a few seconds';
+  if (seconds <= 55) return `${Math.ceil(seconds / 5) * 5} seconds`;
+  const minutes = Math.ceil(seconds / 60), hours = Math.floor(minutes / 60);
+  return hours ? `${hours} h ${minutes % 60} min` : `${minutes} min`;
+}
+
 function report() {
   showPlay();
   if (!view) {
@@ -163,7 +171,7 @@ function report() {
   const { length } = file.encoder, rate = lay.packets * (qrftGrid.PACKET - 17) * fps;
   // The sidebar already says what is being sent, and full screen has no room to.
   const named = $('side').offsetWidth || document.fullscreenElement ? [] : [file.name, size(length)];
-  statusLine.textContent = [...named, paused ? 'Paused' : 'Sending', `${size(rate)}/s`].join(' · ');
+  statusLine.textContent = [...named, paused ? 'Paused' : 'Sending', `${size(rate)}/s`, `about ${roughly(length / rate)}`].join(' · ');
 }
 
 // Shows on the buttons what they would do now.
