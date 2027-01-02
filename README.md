@@ -58,6 +58,7 @@ show it.
 - `web/index.html`: the page, its styles and text, and the switch to sending and receiving
 - `web/send.js`, `web/receive.js`: the two halves of the page
 - `web/landing.js`: the moving picture at the top of the page
+- `web/preview.png`: the picture shown with shared links
 - `web/rick.jpg`: nothing to see here
 - `web/vendor/`: the QR code scanner, zxing-wasm
 
