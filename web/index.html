@@ -74,7 +74,10 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
   #transport, #tools, #settings, #settings > span { display: flex; align-items: center; gap: .15rem; }
   #tools { grid-column: 3; justify-content: flex-end; }
   #transport button, #tools button { flex: none; }
-  #send-status { min-width: 0; margin-left: .5rem; overflow-wrap: anywhere; line-height: 1.25; color: #5b5b63; }
+  #sending-text { min-width: 0; margin-left: .5rem; overflow-wrap: anywhere; line-height: 1.25; color: #5b5b63; }
+  #sending-text span { display: block; }
+  #keep-open { color: #18181b; }
+  #keep-open b { font-weight: 600; }
   #settings { grid-column: 2; grid-row: 1; gap: 1rem; color: #5b5b63; }
   #settings > span button:first-of-type { margin-left: .4rem; }
   #settings b { min-width: 3.4em; text-align: center; font-weight: 600; }
@@ -83,10 +86,10 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
   #sender.paused .pause, #sender:not(.paused) .resume, #sender.full .enter, #sender:not(.full) .leave { display: none; }
   #settings #hash-row { display: none; }
   @media (orientation: portrait), (max-width: 45rem) { #sidebar { display: none !important; } #settings #hash-row { display: block; text-align: center; overflow-wrap: anywhere; } }
-  @media (max-width: 60rem) { /* the settings get a row of their own */
-    #sender footer { grid-template-columns: 1fr auto; }
-    #tools { grid-column: 2; }
-    #settings { grid-column: 1 / -1; grid-row: 2; flex-wrap: wrap; justify-content: center; gap: .25rem 1rem; padding: .25rem 0; }
+  @media (max-width: 84rem) { /* the settings get a row of their own */
+    #sender:not(.full) footer { grid-template-columns: 1fr auto; }
+    #sender:not(.full) #tools { grid-column: 2; }
+    #sender:not(.full) #settings { grid-column: 1 / -1; grid-row: 2; flex-wrap: wrap; justify-content: center; gap: .25rem 1rem; padding: .25rem 0; }
   }
   /* In full screen there is nothing but the grid. The controls come up when the mouse moves,
      between the corners, which the phone needs to see. */
@@ -94,8 +97,11 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
   #sender.full.awake { cursor: auto; }
   #sender.full footer { position: absolute; left: 50%; bottom: 1.5rem; transform: translateX(-50%); width: max-content; display: flex; padding: .3rem .6rem; border-radius: 2rem; color: #f4f4f5; background: #17171a; box-shadow: 0 4px 24px rgb(0 0 0 / .4); opacity: 0; pointer-events: none; transition: opacity .2s; }
   #sender.full.awake footer, #sender.full footer:focus-within { opacity: 1; pointer-events: auto; }
-  #sender.full #send-status, #sender.full #settings { color: #b9b9c2; }
-  #sender.full #send-status { margin-right: .5rem; }
+  #sender.full #sending-text, #sender.full #settings { color: #b9b9c2; }
+  #sender.full #sending-text { margin-right: .5rem; }
+  #sender.full #keep-open { color: inherit; }
+  @media (min-width: 60.01rem) { #sender.full:has(#settings:not([hidden])) #keep-open { display: none; } }
+  @media (min-width: 84.01rem) { #sender:has(#settings:not([hidden])) #keep-open { display: none; } } /* no room for both in one row */
   #sender.full #settings button { border-color: #55555c; }
   #sender.full #more[aria-expanded="true"] { color: #8fb0ff; }
   #sender.full #play, .full #side, .full #sidebar { display: none; }
@@ -126,8 +132,9 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
   #pitch h2, #pitch p, #received h2, #received p { margin: 0; }
   #pitch h2, #received h2 { font-size: clamp(2.6rem, 5.2vw, 5.2rem); font-weight: 800; line-height: 1; letter-spacing: -.045em; text-wrap: balance; }
   #pitch p, #received p { max-width: 30rem; font-size: clamp(1.05rem, 1.4vw, 1.25rem); }
-  #pitch #promise { display: flex; align-items: center; gap: .5rem; font-size: 1rem; font-weight: 500; }
-  #promise svg { color: var(--ok); }
+  #steps { display: grid; gap: .5rem; max-width: 30rem; margin: 0; padding: 0; list-style: none; counter-reset: step; font-size: 1rem; line-height: 1.4; }
+  #steps li { display: flex; gap: .6rem; counter-increment: step; }
+  #steps li::before { content: counter(step); flex: none; display: grid; place-items: center; width: 1.4rem; height: 1.4rem; border-radius: 50%; color: #fff; background: #111; font-size: .8rem; font-weight: 600; }
   #message { width: fit-content; margin: 1.25rem 0 0; padding: .4rem 1rem; border-radius: 1.2rem; font-size: 1rem; background: #fff; overflow-wrap: anywhere; }
   #message:empty { display: none; }
   #message.bad { color: var(--bad); }
@@ -237,7 +244,7 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
     <div id="transport">
       <button data-key=" " id="pause"><svg class="icon pause" viewBox="0 0 24 24" aria-hidden="true"><path class="solid" d="M6.5 5H10v14H6.5zM14 5h3.5v14H14z"/></svg><svg class="icon resume" viewBox="0 0 24 24" aria-hidden="true"><path class="solid" d="M7 4.5v15L19.5 12z"/></svg></button>
       <button id="done" title="Stop sending" aria-label="Stop"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect class="solid" x="6" y="6" width="12" height="12" rx="1.2"/></svg></button>
-      <span id="send-status"></span>
+      <div id="sending-text"><span id="send-status"></span><span id="keep-open">Keep this open until the phone says <b>File received</b></span></div>
     </div>
     <div id="settings" hidden>
       <span>Grid <button data-key="[" title="Coarser ([)" aria-label="Coarser grid">−</button><b id="show-cols"></b><button data-key="]" title="Denser (])" aria-label="Denser grid">+</button></span>
@@ -278,13 +285,17 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
     <div id="lead">
     <div id="pitch">
       <h2>Send files from screen to camera</h2>
-      <p><b>qrft</b> turns a file into an animated code. Point a phone at it, and the phone rebuilds the file. Nothing to install, no account, and the file never touches a network.</p>
+      <p><b>qrft</b> turns a file into an animated code. Point a phone at it, and the phone rebuilds the file. Nothing to install, no account, no ads or trackers, and the file never touches a network.</p>
       <div class="row">
         <button id="send" class="button primary"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="5" width="15" height="10.5" rx="1.5"/><path d="M2 19h20"/></svg>Send a file</button>
         <button id="receive" class="button receive"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.75"/><path d="M11 5.75h2"/></svg>Receive a file</button>
       </div>
       <input id="file" type="file" hidden>
-      <p id="promise"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7.5 3v5.5c0 4.5-3 7.8-7.5 9.5-4.5-1.7-7.5-5-7.5-9.5V6zM8.5 12l2.5 2.5 4.5-5"/></svg><span>No ads, analytics, trackers or cookies.</span></p>
+      <ol id="steps">
+        <li><span>Open <b>qrft.me</b> on both devices.</span></li>
+        <li><span>On one, tap <b>Send a file</b> and choose a file.</span></li>
+        <li><span>On the other, tap <b>Receive a file</b> and point it at the grid. The normal camera app can't read it.</span></li>
+      </ol>
     </div>
     <div id="received" hidden> <!-- takes the pitch's place once a file has arrived -->
       <h2>File received</h2>
@@ -360,7 +371,7 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
   <div>
   <details open>
     <summary>Is it private?</summary>
-    <p>Yes. It runs entirely in your browser. Files are never uploaded, and the camera picture never leaves your device. We don't even have analytics or trackers on this website, and it sets no cookies.</p>
+    <p>Yes. It runs entirely in your browser. Files are never uploaded, and the camera picture never leaves your device. This website has no ads, analytics or trackers, and it sets no cookies.</p>
     <p>Two things to know: anyone who can film the sending screen can read the file too, and the site is hosted on GitHub Pages, so GitHub can see that you opened it, as any web host can.</p>
   </details>
   <details>
@@ -375,7 +386,8 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
   </details>
   <details>
     <summary>How big can a file be?</summary>
-    <p>Up to 256 MB. Press <b>Send a file</b> to pick one, or drop it on this page. It starts sending right away.</p>
+    <p>We recommend files under 15 MB, which take about a minute or so, as you have to hold the phone still the whole time. The limit is 256 MB. Press <b>Send a file</b> to pick one, or drop it on this page. It starts sending right away.</p>
+    <p>On a typical computer screen, 5 MB takes about 30 seconds, 15 MB takes 1 to 2 minutes, 100 MB takes 6 to 10 minutes, and 256 MB takes 16 to 26 minutes. It takes longer if the phone misses parts of the code. Full screen is fastest. The sending screen shows an estimate for your file, and the phone shows the time left.</p>
   </details>
   <details>
     <summary>What if it's slow or gets stuck?</summary>
