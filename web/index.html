@@ -148,6 +148,65 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
   #scene { display: block; width: 100%; overflow: visible; font-family: system-ui, sans-serif; }
   #scene image { image-rendering: pixelated; }
   #scene:not(.done) .after, #scene.done .before { visibility: hidden; }
+  /* landing.js adds and removes these classes as the story goes on. Without the phone, the laptop takes the middle. */
+  #laptop { transition: transform .9s ease-in-out; }
+  #scene:not(.phone) #laptop { transform: translate(50px, 80px); }
+  /* The phone comes up close and upright, and lies down once its camera is on. That is when the hand takes it. */
+  #phone { transform-origin: 230px 112.5px; transition: transform .9s cubic-bezier(.3, .7, .3, 1), visibility .9s; }
+  #scene:not(.level) #phone { transform: translate(168px, -157px) rotate(96deg) scale(1.52); }
+  #scene:not(.phone) #phone { transform: translate(86px, 619px) rotate(96deg) scale(1.52); visibility: hidden; }
+  .hand { transition: transform .8s cubic-bezier(.2, .8, .3, 1) .1s, visibility .9s; }
+  #scene:not(.level) .hand { transform: translate(300px, 420px); visibility: hidden; }
+  #scene.level:not(.phone) :is(#phone, .hand) { transform: translate(140px, 480px) rotate(0deg) scale(1); transition-delay: 0s; transition-timing-function: ease-in; visibility: hidden; }
+  #sideways { transition: opacity .25s .4s; }
+  #scene:not(.level) #sideways { opacity: 0; transition: none; }
+  #scene.tap-app #phone-press { opacity: .35; }
+  #phone-browser { transform-origin: 78.7px 408px; transition: transform .35s cubic-bezier(.2, .8, .3, 1), opacity .15s, visibility .35s; }
+  #scene:not(.app) #phone-browser { transform: scale(.17, .08); opacity: 0; visibility: hidden; }
+  #scene:not(.app) #phone-status, #scene.site #phone-status { fill: #fff; color: #fff; }
+  #scene:not(.app) #home-line, #scene.camera #home-line { fill: #fff; }
+  #phone-bar, #keyboard { transition: transform .3s cubic-bezier(.2, .8, .3, 1); }
+  #scene.keys #phone-bar { transform: translateY(-164px); }
+  #scene:not(.keys) #keyboard { transform: translateY(180px); }
+  #scene:not(.pop) #key-pop { visibility: hidden; }
+  #scene.go #key-go { fill: #1c5fcc; }
+  #scene.write #phone-placeholder, #scene:not(.write) #phone-typed, #scene.went #phone-typed, #scene:not(.went) #phone-address { display: none; }
+  #phone-loading { transform: scaleX(0); transform-origin: 54px 0; }
+  #scene.went #phone-loading { transform: none; transition: transform .5s ease-out; }
+  #scene.site #phone-loading, #scene:not(.site) #phone-site, #scene:not(.camera) #phone-camera, #scene.camera #phone-bar { display: none; }
+  #scene.tap-receive #phone-receive { fill: #555; }
+  #ask { transform-origin: 102px 216px; transition: transform .2s ease-out, opacity .2s, visibility .2s; }
+  #scene:not(.ask) #ask { transform: scale(1.08); opacity: 0; visibility: hidden; }
+  #scene.tap-allow #ask-allow { fill: #c6c6ce; }
+  #touch { transition: opacity .2s; }
+  #scene:not(.touch) #touch { opacity: 0; }
+  #dock-browser { transform-origin: 16px 32px; transition: transform .15s; }
+  #scene.hover #dock-browser { transform: scale(1.25); }
+  #scene.hover.click #dock-press { opacity: .35; }
+  #scene.launch #dock-bounce { animation: bounce .5s infinite; }
+  @keyframes bounce { 0%, 100% { transform: none; animation-timing-function: ease-out; } 50% { transform: translateY(-15px); animation-timing-function: ease-in; } }
+  #scene:not(.hover) #dock-label, #scene:not(.launch, .open) #dock-running { visibility: hidden; }
+  #browser { transform-origin: 360px 204px; transition: transform .25s cubic-bezier(.2, .8, .3, 1), opacity .2s, visibility .25s; }
+  #scene:not(.open) #browser { transform: scale(.88); opacity: 0; visibility: hidden; }
+  #scene.typed #placeholder, #scene:not(.typed) #typed, #scene.visit #typed, #scene:not(.visit) #address, #scene.visit #focus { display: none; }
+  #caret, .caret { animation: blink 1s step-end infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  #loading { transform: scaleX(0); transform-origin: 211px 0; }
+  #scene.visit #loading { transform: none; transition: transform .5s ease-out; }
+  #scene.loaded #loading, #scene:not(.loaded) #site, #scene:not(.grid) #site-sending { display: none; }
+  #scene.aim #site-send { fill: #333; }
+  #scene.aim.click #site-send { fill: #555; }
+  #chooser { transform-origin: 215px 125px; transition: transform .2s ease-out, opacity .2s, visibility .2s; }
+  #scene:not(.choose) #chooser { transform: scale(.94); opacity: 0; visibility: hidden; }
+  #scene:not(.chosen) #chosen { visibility: hidden; }
+  #scene.chosen #chosen-text { fill: #fff; }
+  #scene:not(.chosen) #chooser-open { opacity: .4; }
+  #scene.chosen.confirm #chooser-open { fill: #1c5fcc; }
+  #cursor { transition: transform .6s cubic-bezier(.45, .05, .25, 1); }
+  #cursor-size { transition: transform .1s; }
+  #scene.click #cursor-size { transform: scale(.86); }
+  #scene.quiet #cursor, #scene.aim #arrow, #scene:not(.aim) #pointer { visibility: hidden; }
+  @media (prefers-reduced-motion: reduce) { #scene * { transition: none !important; animation: none !important; } }
   @media (pointer: coarse) { #pitch .button.receive { order: -1; color: #fff; background: #111; } #pitch .primary { color: #111; background: #fff; } } /* most likely why a phone is here, so it leads and looks it */
   @media (orientation: portrait), (max-width: 50rem) { #hero > div { grid-template-columns: minmax(0, 1fr); } #lead { padding-bottom: 0; } #scene { max-width: 40rem; margin: 0 auto; } }
   /* Below the picture, black like the bar. */
@@ -279,7 +338,7 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
   </div>
 </section>
 <div id="home">
-  <header id="bar"><h1><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#fff"/><rect x=".5" y=".5" width="31" height="31" rx="6.5" fill="none" stroke="#000" stroke-opacity=".15"/><path fill="none" stroke="#111" stroke-width="2.5" d="M7.25 7.25h6.5v6.5h-6.5zM18.25 7.25h6.5v6.5h-6.5zM7.25 18.25h6.5v6.5h-6.5z"/><path fill="#e5342b" d="M17 17h4.5v4.5H17z"/><path fill="#2b5df5" d="M21.5 21.5H26V26h-4.5z"/><path fill="#12a150" d="M21.5 17H26v4.5h-4.5z"/><path fill="#f2b705" d="M17 21.5h4.5V26H17z"/></svg>qrft</h1></header>
+  <header id="bar"><h1><svg viewBox="0 0 32 32" aria-hidden="true"><g id="mark"><rect width="32" height="32" rx="7" fill="#fff"/><rect x=".5" y=".5" width="31" height="31" rx="6.5" fill="none" stroke="#000" stroke-opacity=".15"/><path fill="none" stroke="#111" stroke-width="2.5" d="M7.25 7.25h6.5v6.5h-6.5zM18.25 7.25h6.5v6.5h-6.5zM7.25 18.25h6.5v6.5h-6.5z"/><path fill="#e5342b" d="M17 17h4.5v4.5H17z"/><path fill="#2b5df5" d="M21.5 21.5H26V26h-4.5z"/><path fill="#12a150" d="M21.5 17H26v4.5h-4.5z"/><path fill="#f2b705" d="M17 21.5h4.5V26H17z"/></g></svg>qrft</h1></header>
   <section id="hero">
     <div>
     <div id="lead">
@@ -309,45 +368,244 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
     </div>
     <p id="message" role="status"></p>
     </div>
-    <svg id="scene" class="done" viewBox="0 0 1000 800" role="img" aria-label="A hand holds a phone up to a laptop that shows an animated code. The phone says: Download complete.">
+    <svg id="scene" viewBox="0 0 1000 800" role="img" aria-label="On a laptop, someone opens a browser, goes to qrft.me, clicks Send a file and chooses Slides.pdf. The laptop shows an animated code. On a phone, someone goes to qrft.me, taps Receive a file and allows the camera. A hand holds the phone sideways up to the laptop, and the phone says: Download complete.">
       <defs>
-        <linearGradient id="metal" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#e4e6eb"/><stop offset="1" stop-color="#a9adb7"/></linearGradient>
+        <linearGradient id="metal" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#e4e6eb"/><stop offset=".3" stop-color="#c6c9d1"/><stop offset="1" stop-color="#9a9ea9"/></linearGradient>
+        <linearGradient id="wall" x1="0" y1="0" x2=".6" y2="1"><stop stop-color="#0b2a6b"/><stop offset=".5" stop-color="#2f78d8"/><stop offset="1" stop-color="#8fd0f5"/></linearGradient>
+        <linearGradient id="wave-a" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#7cc4ff" stop-opacity=".9"/><stop offset="1" stop-color="#1746ad" stop-opacity=".5"/></linearGradient>
+        <linearGradient id="wave-b" x1="0" y1="0" x2="1" y2=".6"><stop stop-color="#123a94"/><stop offset="1" stop-color="#63b6f4"/></linearGradient>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#5ea6f0"/><stop offset=".52" stop-color="#a5d6f7"/><stop offset=".92" stop-color="#ffdcb8"/></linearGradient>
+        <linearGradient id="blue" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#4fc0fb"/><stop offset="1" stop-color="#1767e8"/></linearGradient>
+        <linearGradient id="green" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#6ff07a"/><stop offset="1" stop-color="#15bd35"/></linearGradient>
+        <linearGradient id="grey" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#d5d7dc"/><stop offset="1" stop-color="#8b8f98"/></linearGradient>
+        <clipPath id="display"><rect width="768" height="500" rx="9"/></clipPath>
+        <clipPath id="window"><rect width="720" height="408" rx="14"/></clipPath>
+        <clipPath id="icon"><rect width="32" height="32" rx="8"/></clipPath>
+        <clipPath id="panel-shape"><rect width="430" height="250" rx="14"/></clipPath>
         <clipPath id="glass"><rect x="10" y="10" width="440" height="205" rx="27"/></clipPath>
         <filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="14"/></filter>
       </defs>
       <!-- The laptop -->
+      <g id="laptop">
       <ellipse cx="450" cy="628" rx="440" ry="22" fill="#5b3a2a" opacity=".3" filter="url(#soft)"/>
-      <rect x="50" y="40" width="800" height="540" rx="24" fill="#17171a"/>
-      <rect x="66" y="56" width="768" height="500" rx="8" fill="#fff"/>
-      <g id="scene-grid" transform="translate(84 67) scale(4.35)"></g>
-      <path d="M658 56v500" stroke="#e2e2e6" stroke-width="2"/>
-      <g fill="#111">
-        <text x="674" y="94" font-size="16" font-weight="600">Download this file</text>
-        <text x="674" y="126" font-size="25" font-weight="700" letter-spacing="-.6">Slides.pdf</text>
-        <text x="674" y="150" font-size="15" fill="#55555d">2.4 MB</text>
-        <path d="M674 172h144" stroke="#e2e2e6" stroke-width="2"/>
-        <path id="scene-code" transform="translate(674 190) scale(4.9)" shape-rendering="crispEdges"/>
-        <text x="674" y="358" font-size="14">1  Scan this code</text>
-        <text x="674" y="382" font-size="14">2  Tap <tspan font-weight="700">Receive a file</tspan></text>
-        <text x="674" y="406" font-size="14">3  Point it at the grid</text>
+      <rect x="53" y="43" width="794" height="540" rx="23" fill="#0a0a0c" stroke="#8d919b" stroke-width="2"/>
+      <g transform="translate(66 56)" clip-path="url(#display)">
+        <!-- The desktop -->
+        <rect width="768" height="500" fill="url(#wall)"/>
+        <path d="M0 210C150 90 300 120 430 220S650 340 768 190V500H0z" fill="url(#wave-a)"/>
+        <path d="M0 350C130 250 260 260 390 340S640 440 768 320V500H0z" fill="url(#wave-b)" opacity=".85"/>
+        <path d="M0 440C170 350 330 390 470 440S690 480 768 430V500H0z" fill="#0d2f80" opacity=".55"/>
+        <!-- The menu bar -->
+        <rect width="768" height="24" fill="#08173d" opacity=".22"/>
+        <path d="M332 0h104v12q0 9-9 9h-86q-9 0-9-9z" fill="#0a0a0c"/>
+        <g fill="#fff" font-size="11.5" font-weight="500">
+          <path transform="translate(13 5.5) scale(.53)" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/>
+          <text id="app-name" x="36" y="16" font-weight="700">Finder</text>
+          <text x="83" y="16">File</text><text x="113" y="16">Edit</text><text x="145" y="16">View</text><text x="183" y="16">Window</text><text x="236" y="16">Help</text>
+          <text x="756" y="16" text-anchor="end">Tue 9:41 AM</text>
+          <g fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round">
+            <rect x="660" y="8" width="9" height="3.6" rx="1.8"/><rect x="660" y="13.4" width="9" height="3.6" rx="1.8"/>
+            <path d="M637 11.2q5-4.6 10 0M639.3 13.8q2.7-2.4 5.4 0"/>
+            <rect x="604" y="8" width="18" height="9" rx="2.6" stroke-width="1.1"/><path d="M624 11.3v2.4"/>
+          </g>
+          <circle cx="642" cy="16.3" r="1.2"/><rect x="605.7" y="9.7" width="12" height="5.6" rx="1.3"/>
+        </g>
+        <!-- The Dock. Each icon is 32 by 32. -->
+        <rect x="205" y="449" width="358" height="46" rx="15" fill="#dcecff" fill-opacity=".34" stroke="#fff" stroke-opacity=".45"/>
+        <g transform="translate(211 454)"><g clip-path="url(#icon)"><rect width="32" height="32" fill="#eaf4fd"/><path d="M0 0h18q-4 8-4 17h4q0 8 2 15H0z" fill="#2c9cf5"/><path d="M9 9v4M23 9v4M6 21q10 7 20 0M18 0q-4 8-4 17h4q0 8 2 15" fill="none" stroke="#14375f" stroke-width="1.7" stroke-linecap="round"/></g></g>
+        <g transform="translate(249 454)"><g id="dock-browser"><g id="dock-bounce"><g id="i-browser">
+          <rect width="32" height="32" rx="8" fill="#f4f6f9"/><circle cx="16" cy="16" r="13" fill="url(#blue)"/>
+          <circle cx="16" cy="16" r="11" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray=".7 2.18" opacity=".85"/>
+          <path d="M24 8L18 18 14 14z" fill="#ff4b3e"/><path d="M8 24L14 14 18 18z" fill="#fff"/></g>
+          <rect id="dock-press" width="32" height="32" rx="8" opacity="0"/>
+        </g></g></g>
+        <g transform="translate(287 454)"><g id="i-messages"><rect width="32" height="32" rx="8" fill="url(#green)"/><path d="M16 7c-6 0-10.5 3.6-10.5 8.2 0 2.7 1.5 5 4 6.5 0 1.5-.8 2.8-1.8 3.7 2 0 3.9-.8 5.2-2.1 1 .2 2 .3 3.1.3 6 0 10.5-3.7 10.5-8.4S22 7 16 7z" fill="#fff"/></g></g>
+        <g transform="translate(325 454)"><g id="i-mail"><rect width="32" height="32" rx="8" fill="url(#blue)"/><rect x="5" y="9" width="22" height="15" rx="2.5" fill="#fff"/><path d="M6 10.5l10 8 10-8" fill="none" stroke="#3d93ee" stroke-width="1.5"/></g></g>
+        <g transform="translate(363 454)"><g id="i-photos"><rect width="32" height="32" rx="8" fill="#fff"/><g opacity=".82"><ellipse cx="16" cy="9.5" rx="3.6" ry="5.5" fill="#f7a823"/><ellipse cx="16" cy="9.5" rx="3.6" ry="5.5" fill="#d9d52b" transform="rotate(45 16 16)"/><ellipse cx="16" cy="9.5" rx="3.6" ry="5.5" fill="#6cc04a" transform="rotate(90 16 16)"/><ellipse cx="16" cy="9.5" rx="3.6" ry="5.5" fill="#3fb5a3" transform="rotate(135 16 16)"/><ellipse cx="16" cy="9.5" rx="3.6" ry="5.5" fill="#4a90e2" transform="rotate(180 16 16)"/><ellipse cx="16" cy="9.5" rx="3.6" ry="5.5" fill="#8c62c9" transform="rotate(225 16 16)"/><ellipse cx="16" cy="9.5" rx="3.6" ry="5.5" fill="#dd5a9c" transform="rotate(270 16 16)"/><ellipse cx="16" cy="9.5" rx="3.6" ry="5.5" fill="#ee5a3c" transform="rotate(315 16 16)"/></g></g></g>
+        <g transform="translate(401 454)"><g id="i-calendar"><rect width="32" height="32" rx="8" fill="#fff"/><text x="16" y="10.5" font-size="7.5" font-weight="700" text-anchor="middle" fill="#f0382e">TUE</text><text x="16" y="27" font-size="18" text-anchor="middle" fill="#222">9</text></g></g>
+        <g transform="translate(439 454)"><g id="i-notes"><g clip-path="url(#icon)"><rect width="32" height="32" fill="#fff"/><path d="M0 0h32v9H0z" fill="#fbce2f"/><path d="M5 15.5h22M5 20.5h22M5 25.5h14" stroke="#c4c4c9" stroke-width="1.5"/></g></g></g>
+        <g transform="translate(477 454)"><g id="i-settings"><rect width="32" height="32" rx="8" fill="url(#grey)"/><circle cx="16" cy="16" r="9" fill="none" stroke="#4a4d55" stroke-width="3"/><circle cx="16" cy="16" r="11.3" fill="none" stroke="#4a4d55" stroke-width="2" stroke-dasharray="1.8 1.75"/><path d="M16 16V8M16 16l7 4M16 16l-7 4" stroke="#4a4d55" stroke-width="2"/></g></g>
+        <path d="M519 457v28" stroke="#fff" stroke-opacity=".5"/>
+        <g transform="translate(526 454)" fill="#f2f6fb" fill-opacity=".8" stroke="#fff"><path d="M6 6h20l-2.5 22q-.2 2-2 2h-11q-1.8 0-2-2z"/><ellipse cx="16" cy="6" rx="10" ry="2.5" fill="#b9c6d6"/><path d="M12 12l1 14M16 12v14M20 12l-1 14" fill="none" stroke="#a9b6c6"/></g>
+        <circle cx="227" cy="490.5" r="1.4" fill="#fff"/><circle id="dock-running" cx="265" cy="490.5" r="1.4" fill="#fff"/>
+        <g id="dock-label"><path d="M241 418h48q7 0 7 7v6q0 7-7 7h-19l-5 5-5-5h-19q-7 0-7-7v-6q0-7 7-7z" fill="#f3f6fb" opacity=".94"/><text x="265" y="432" font-size="11.5" text-anchor="middle" fill="#222">Safari</text></g>
+        <!-- The browser -->
+        <g transform="translate(24 32)"><g id="browser">
+          <rect x="4" y="14" width="712" height="404" rx="18" opacity=".45" filter="url(#soft)"/>
+          <g clip-path="url(#window)">
+            <rect width="720" height="408" fill="#f5f5f7"/>
+            <circle cx="19" cy="18" r="5.5" fill="#ff5f57"/><circle cx="37" cy="18" r="5.5" fill="#febc2e"/><circle cx="55" cy="18" r="5.5" fill="#28c840"/>
+            <g fill="#fff" stroke="#dedee3"><rect x="78" y="6.5" width="54" height="23" rx="11.5"/><rect x="630" y="6.5" width="78" height="23" rx="11.5"/><rect x="200" y="6.5" width="320" height="23" rx="11.5"/></g>
+            <g fill="none" stroke="#55555d" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M95 13.5L90.5 18l4.5 4.5"/><path d="M115 13.5l4.5 4.5-4.5 4.5" stroke="#b9b9c0"/>
+              <path d="M644.5 16h-2v7.5h9V16h-2M647 19.5V11m-2.5 2.5L647 11l2.5 2.5M669 13.5v9M664.5 18h9M687 14.5h7v7h-7zM690 14v-2.5h7v7h-2.5"/>
+            </g>
+            <rect id="focus" x="200" y="6.5" width="320" height="23" rx="11.5" fill="none" stroke="#3b82f6" stroke-opacity=".6" stroke-width="3"/>
+            <g font-size="12.5">
+              <text id="placeholder" x="214" y="22.3" fill="#9a9aa2">Search or enter website name</text>
+              <g id="typed"><text x="214" y="22.3" fill="#18181b"><tspan id="typed-text"></tspan><tspan id="caret" fill="#3b82f6" dx="-1">|</tspan></text></g>
+              <text id="address" x="360" y="22.3" text-anchor="middle" fill="#18181b">qrft.me</text>
+            </g>
+            <rect id="loading" x="211" y="27.5" width="298" height="2" rx="1" fill="#3b82f6"/>
+            <g transform="translate(0 36)">
+              <!-- A new tab -->
+              <rect width="720" height="372" fill="#fbfbfd"/><path d="M0 0h720" stroke="#dedee3"/>
+              <text x="134" y="84" font-size="17" font-weight="700" fill="#18181b">Favorites</text>
+              <g text-anchor="middle" font-size="10.5" fill="#55555d">
+                <rect x="134" y="102" width="56" height="56" rx="13" fill="#e6f0ff"/><path d="M149 139l9-14 6 8 4-5 8 11z" fill="#4a90e2"/><text x="162" y="174">Maps</text>
+                <rect x="213" y="102" width="56" height="56" rx="13" fill="#fff0dc"/><path d="M228 118h26M228 126h26M228 134h26M228 142h16" stroke="#e08a1e" stroke-width="3"/><text x="241" y="174">News</text>
+                <rect x="292" y="102" width="56" height="56" rx="13" fill="#e4f7e8"/><circle cx="320" cy="130" r="12" fill="#35b25a"/><text x="320" y="174">Weather</text>
+                <rect x="371" y="102" width="56" height="56" rx="13" fill="#fbe5ee"/><path d="M391 118l20 12-20 12z" fill="#d94a82"/><text x="399" y="174">Videos</text>
+                <rect x="450" y="102" width="56" height="56" rx="13" fill="#ece7fb"/><path d="M465 121h26v18h-26zM465 121l13 10 13-10" fill="none" stroke="#7a5bd0" stroke-width="3"/><text x="478" y="174">Mail</text>
+                <rect x="529" y="102" width="56" height="56" rx="13" fill="#e9eaee"/><path d="M543 118h12v26h-12zM559 118h12v26h-12z" fill="#7a7d87"/><text x="557" y="174">Books</text>
+              </g>
+              <!-- This page -->
+              <g id="site">
+                <rect width="720" height="372" fill="url(#sky)"/><rect width="720" height="34"/>
+                <use href="#mark" transform="translate(30 8) scale(.56)"/><text x="54" y="22" font-size="13.5" font-weight="700" fill="#f4f4f5">qrft</text>
+                <g font-size="36" font-weight="800" letter-spacing="-1.7" fill="#111"><text x="30" y="82">Send files</text><text x="30" y="117">from screen</text><text x="30" y="152">to camera</text></g>
+                <g font-size="11.5" fill="#111"><text x="30" y="179"><tspan font-weight="700">qrft</tspan> turns a file into an animated code.</text><text x="30" y="195">Point a phone at it, and the phone</text><text x="30" y="211">rebuilds the file.</text></g>
+                <rect id="site-send" x="30" y="228" width="124" height="36" rx="18" fill="#111"/><rect x="163" y="228" width="134" height="36" rx="18" fill="#fff"/>
+                <g font-size="13" font-weight="600" text-anchor="middle"><text x="92" y="250.5" fill="#fff">Send a file</text><text x="230" y="250.5" fill="#111">Receive a file</text></g>
+                <g font-size="11" fill="#111"><circle cx="37" cy="288" r="7.5"/><circle cx="37" cy="311" r="7.5"/><circle cx="37" cy="334" r="7.5"/><text x="52" y="292">Open qrft.me on both devices.</text><text x="52" y="315">On one, tap Send a file.</text><text x="52" y="338">On the other, tap Receive a file.</text>
+                  <g fill="#fff" font-size="9" font-weight="600" text-anchor="middle"><text x="37" y="291.2">1</text><text x="37" y="314.2">2</text><text x="37" y="337.2">3</text></g></g>
+                <rect x="352" y="72" width="320" height="214" rx="10" fill="#17171a"/><rect x="359" y="79" width="306" height="200" rx="4" fill="#fff"/><image class="site-grid" x="366" y="86" width="230" height="186" preserveAspectRatio="none"/>
+                <path d="M606 92h50M606 102h34" stroke="#333" stroke-width="5"/><path d="M606 116h44v44h-44z" fill="#222"/><path d="M332 286h360v5q0 6-12 6H344q-12 0-12-6z" fill="url(#metal)"/>
+                <g transform="translate(470 262) rotate(-6)"><rect width="188" height="92" rx="15" fill="#26262b"/><rect x="5" y="5" width="178" height="82" rx="11" fill="#fff"/><circle cx="31" cy="44" r="12" fill="#14994a"/><path d="M25.5 44.5l4 4 7.5-8.5" fill="none" stroke="#fff" stroke-width="3"/><text x="51" y="48" font-size="11.5" font-weight="700" fill="#111">Download complete!</text></g>
+              </g>
+              <!-- This page, sending -->
+              <g id="site-sending">
+                <rect width="720" height="372" fill="#fff"/>
+                <g id="scene-grid" transform="translate(11 8) scale(4.55)"></g>
+                <path d="M540 0v372M0 344h540" stroke="#e2e2e6" stroke-width="1.5"/>
+                <path d="M16 352h3.5v12H16zM23 352h3.5v12H23zM42 352.5h11v11H42z" fill="#18181b"/><text x="66" y="362" font-size="11" fill="#5b5b63">Sending · 166 KB/s · about 15 seconds</text>
+                <g fill="#111">
+                  <text x="556" y="26" font-size="12" font-weight="600">Download this file</text>
+                  <text x="556" y="51" font-size="22" font-weight="700" letter-spacing="-.5">Slides.pdf</text>
+                  <text x="556" y="69" font-size="12" fill="#55555d">2.4 MB</text>
+                  <path d="M556 82h148" stroke="#e2e2e6" stroke-width="1.5"/>
+                  <path id="scene-code" transform="translate(556 96) scale(4.3)" shape-rendering="crispEdges"/>
+                  <text x="556" y="246" font-size="11.5">1  Scan this code</text>
+                  <text x="556" y="265" font-size="11.5">2  Tap <tspan font-weight="700">Receive a file</tspan></text>
+                  <text x="556" y="284" font-size="11.5">3  Point it at the grid</text>
+                </g>
+              </g>
+            </g>
+          </g>
+          <rect width="720" height="408" rx="14" fill="none" stroke="#000" stroke-opacity=".22"/>
+          <!-- Choosing the file -->
+          <g transform="translate(145 60)"><g id="chooser">
+            <rect y="8" width="430" height="250" rx="14" opacity=".5" filter="url(#soft)"/>
+            <g clip-path="url(#panel-shape)">
+              <rect width="430" height="250" fill="#fff"/><rect width="112" height="250" fill="#eceef2"/>
+              <text x="14" y="25" font-size="9.5" font-weight="700" fill="#8a8a93">Favorites</text>
+              <rect x="7" y="76" width="98" height="21" rx="6" fill="#d3d6dd"/>
+              <g font-size="11.5" fill="#222"><text x="32" y="46">Recents</text><text x="32" y="68">Desktop</text><text x="32" y="90">Documents</text><text x="32" y="112">Downloads</text></g>
+              <g fill="none" stroke="#2f7df6" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="20" cy="42" r="4.8"/><path d="M20 39.5V42l2 1.3M15 60h10v7H15zM18 69.5h4M16.5 81h4.5l2.5 2.5V92h-7z"/><circle cx="20" cy="108" r="4.8"/><path d="M20 105.5v5m-2-2l2 2 2-2"/></g>
+              <text x="271" y="24" font-size="13" font-weight="700" text-anchor="middle" fill="#222">Documents</text>
+              <g font-size="10" fill="#8a8a93"><text x="146" y="47">Name</text><text x="290" y="47">Size</text><text x="348" y="47">Kind</text></g><path d="M122 54h298M112 203h318" stroke="#e5e5ea"/>
+              <rect x="120" y="82" width="302" height="24" rx="6" fill="#f4f5f7"/><rect x="120" y="130" width="302" height="24" rx="6" fill="#f4f5f7"/>
+              <rect id="chosen" x="120" y="130" width="302" height="24" rx="6" fill="#2f7df6"/>
+              <g fill="#fff" stroke="#a9acb5"><path d="M128 63h7l3 3v9h-10zM128 87h7l3 3v9h-10zM128 111h7l3 3v9h-10zM128 159h7l3 3v9h-10zM128 183h7l3 3v9h-10z"/><path d="M128 135h7l3 3v9h-10z" stroke="#e5342b"/></g>
+              <g font-size="11.5" fill="#222"><text x="146" y="74">Budget.xlsx</text><text x="146" y="98">Floor plan.png</text><text x="146" y="122">Recipes.txt</text><text x="146" y="170">Tickets.pdf</text><text x="146" y="194">Travel.docx</text></g>
+              <g font-size="10.5" fill="#7a7a83"><text x="290" y="74">48 KB</text><text x="348" y="74">Spreadsheet</text><text x="290" y="98">1.1 MB</text><text x="348" y="98">PNG image</text><text x="290" y="122">6 KB</text><text x="348" y="122">Plain text</text><text x="290" y="170">310 KB</text><text x="348" y="170">PDF</text><text x="290" y="194">92 KB</text><text x="348" y="194">Document</text></g>
+              <g id="chosen-text" fill="#222"><text x="146" y="146" font-size="11.5">Slides.pdf</text><text x="290" y="146" font-size="10.5">2.4 MB</text><text x="348" y="146" font-size="10.5">PDF</text></g>
+              <rect x="276" y="214" width="66" height="24" rx="12" fill="#e9e9ee"/><rect id="chooser-open" x="350" y="214" width="66" height="24" rx="12" fill="#2f7df6"/>
+              <g font-size="12" font-weight="500" text-anchor="middle"><text x="309" y="230" fill="#222">Cancel</text><text x="383" y="230" fill="#fff">Open</text></g>
+            </g>
+          </g></g>
+        </g></g>
+        <g id="cursor"><g id="cursor-size" stroke-linejoin="round">
+          <path id="arrow" d="M0 0v19.5l4.6-4.4 3 7.1 3.5-1.5-3-6.9h6.4z" stroke="#fff" stroke-width="1.5"/>
+          <path id="pointer" d="M-2.3 1.3a2.3 2.3 0 0 1 4.6 0V9l6.5 1.5q3.4.9 2.9 4.2l-.9 5.3q-.5 3-3.3 3H1.3q-1.9 0-3-1.7l-5-7.3q-1.1-1.8.4-2.8 1.4-.8 2.8.7l1.2 1.3z" fill="#fff" stroke="#111" stroke-width="1.4"/>
+        </g></g>
       </g>
-      <path d="M0 580h900v14c0 16-14 26-34 26H34c-20 0-34-10-34-26z" fill="url(#metal)"/>
+      <path d="M0 580h900v10c0 16-14 26-34 26H34c-20 0-34-10-34-26z" fill="url(#metal)"/>
+      <path d="M0 580.5h900" stroke="#f6f7f9" stroke-width="1.5"/>
       <path d="M380 580h140c0 9-6 13-14 13H394c-8 0-14-4-14-13z" fill="#8d919b"/>
+      </g>
       <!-- The phone, and the hand that holds it -->
       <g transform="translate(400 490) rotate(-6)">
-        <rect x="10" y="26" width="450" height="220" rx="36" fill="#20120c" opacity=".45" filter="url(#soft)"/>
+        <g class="hand">
         <path d="M500 440C460 380 400 330 384 250L400 30C410-14 452-22 470 14C490 50 520 90 528 150C536 215 556 250 600 300L680 390L560 510z" fill="#cf8f66"/>
         <path d="M484 424C520 372 582 322 646 314C660 312 670 318 680 328L960 620L740 800L486 452C478 441 478 433 484 424z" fill="#2f4a8a"/>
         <path d="M484 424C520 372 582 322 646 314L664 334C600 344 540 392 502 446z" fill="#253b70"/>
+        </g>
+        <g id="phone">
+        <rect x="10" y="26" width="450" height="220" rx="36" fill="#20120c" opacity=".45" filter="url(#soft)"/>
         <rect width="460" height="225" rx="36" fill="#26262b"/>
         <rect x="2" y="2" width="456" height="221" rx="34" fill="none" stroke="#6d6d76" stroke-width="2"/>
         <g clip-path="url(#glass)">
           <rect x="10" y="10" width="440" height="205" fill="#000"/>
+          <!-- Upright: 205 by 440, drawn on its side, as the phone's own top is at the left -->
+          <g id="upright" transform="translate(10 215) rotate(-90)">
+            <rect width="205" height="440" fill="url(#wall)"/>
+            <path d="M0 150C60 90 130 130 205 210V440H0z" fill="url(#wave-a)"/><path d="M0 300C70 220 130 270 205 320V440H0z" fill="url(#wave-b)" opacity=".85"/>
+            <!-- The Home Screen -->
+            <g id="apps" fill="#fff">
+              <rect x="14" y="42" width="82" height="82" rx="16" fill="url(#blue)"/><text x="24" y="60" font-size="8" font-weight="600">Weather</text><text x="23" y="85" font-size="25" font-weight="300">21°</text><circle cx="30" cy="98" r="5" fill="#ffd84a"/><text x="24" y="115" font-size="7">Sunny</text>
+              <rect x="109" y="42" width="82" height="82" rx="16"/><text x="119" y="60" font-size="8" font-weight="700" fill="#f0382e">TUESDAY</text><text x="118" y="85" font-size="25" fill="#222">9</text><path d="M120 96v18" stroke="#2f7df6" stroke-width="2.5" stroke-linecap="round"/><text x="126" y="103" font-size="7" font-weight="600" fill="#222">Team meeting</text><text x="126" y="113" font-size="7" fill="#77777f">10:00 AM</text>
+              <g transform="translate(14 149)"><use href="#i-mail" transform="scale(1.0625)"/><text x="17" y="43" font-size="6.6" text-anchor="middle">Mail</text></g><g transform="translate(61.67 149)"><use href="#i-calendar" transform="scale(1.0625)"/><text x="17" y="43" font-size="6.6" text-anchor="middle">Calendar</text></g><g transform="translate(109.33 149)"><use href="#i-photos" transform="scale(1.0625)"/><text x="17" y="43" font-size="6.6" text-anchor="middle">Photos</text></g><g transform="translate(157 149)"><rect width="34" height="34" rx="8.5" fill="#d9dbe0"/><path d="M7 12h5l2-3h6l2 3h5q1.5 0 1.5 1.5v10q0 1.5-1.5 1.5H7q-1.5 0-1.5-1.5v-10Q5.5 12 7 12z" fill="#2c2c31"/><circle cx="17" cy="18" r="4.6" fill="none" stroke="#d9dbe0" stroke-width="1.7"/><text x="17" y="43" font-size="6.6" text-anchor="middle">Camera</text></g><g transform="translate(14 203)"><rect width="34" height="34" rx="8.5" fill="#8fd694"/><path d="M0 21l34-13v8L0 29z" fill="#fff"/><path d="M12 0h7l6 34h-7z" fill="#ffd34d"/><circle cx="22" cy="13" r="5.5" fill="#2f7df6" stroke="#fff" stroke-width="1.5"/><text x="17" y="43" font-size="6.6" text-anchor="middle">Maps</text></g><g transform="translate(61.67 203)"><rect width="34" height="34" rx="8.5" fill="#111"/><circle cx="17" cy="17" r="13" fill="#fff"/><path d="M17 9v8l6 3" fill="none" stroke="#111" stroke-width="1.8" stroke-linecap="round"/><path d="M17 17l-5 7" stroke="#f79a1e"/><text x="17" y="43" font-size="6.6" text-anchor="middle">Clock</text></g><g transform="translate(109.33 203)"><use href="#i-notes" transform="scale(1.0625)"/><text x="17" y="43" font-size="6.6" text-anchor="middle">Notes</text></g><g transform="translate(157 203)"><rect width="34" height="34" rx="8.5" fill="url(#blue)"/><path d="M19 8L11 23M15 8l9 15M8.5 20h11M22.5 20h3" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><text x="17" y="43" font-size="6.6" text-anchor="middle">App Store</text></g><g transform="translate(14 257)"><use href="#i-settings" transform="scale(1.0625)"/><text x="17" y="43" font-size="6.6" text-anchor="middle">Settings</text></g>
+              <rect x="78" y="361" width="49" height="16" rx="8" opacity=".28"/><text x="102.5" y="372" font-size="7.5" text-anchor="middle">Search</text>
+              <rect x="6" y="383" width="193" height="50" rx="21" fill="#dcecff" fill-opacity=".34" stroke="#fff" stroke-opacity=".4" stroke-width=".7"/>
+              <g transform="translate(14 391)"><rect width="34" height="34" rx="8.5" fill="url(#green)"/><path d="M11.5 8q1.5-1 2.5.5l2 3q.8 1.4-.4 2.4l-1.2 1q1.5 3.4 5 5l1.1-1.2q1-1.1 2.3-.3l3 2q1.4 1 .5 2.5-1.8 3-5 2.4C14.5 23.9 10 19.5 8.7 13 8.2 10.2 9.5 9 11.5 8z" fill="#fff"/></g><g transform="translate(61.67 391)"><use href="#i-browser" transform="scale(1.0625)"/><rect id="phone-press" width="34" height="34" rx="8.5" opacity="0"/></g><g transform="translate(109.33 391)"><use href="#i-messages" transform="scale(1.0625)"/></g><g transform="translate(157 391)"><rect width="34" height="34" rx="8.5" fill="#fb3b55"/><path d="M13 23.5V11l10-2.2v12.5" fill="none" stroke="#fff" stroke-width="2.2"/><ellipse cx="11" cy="23.7" rx="3" ry="2.4" fill="#fff"/><ellipse cx="21" cy="21.5" rx="3" ry="2.4" fill="#fff"/></g>
+            </g>
+            <!-- The browser -->
+            <g id="phone-browser">
+              <rect width="205" height="440" rx="27" fill="#f5f5f8"/>
+              <text x="16" y="58" font-size="14" font-weight="700" fill="#18181b">Favorites</text>
+              <g font-size="7" text-anchor="middle" fill="#55555d"><rect x="16" y="70" width="36" height="36" rx="9" fill="#dce9ff"/><path d="M25 96l7-11 5 6 3-3 6 8z" fill="#4a90e2"/><text x="34" y="116">Maps</text><rect x="62" y="70" width="36" height="36" rx="9" fill="#ffe9cd"/><path d="M71 81h18M71 88h18M71 95h11" stroke="#e08a1e" stroke-width="2.5"/><text x="80" y="116">News</text><rect x="108" y="70" width="36" height="36" rx="9" fill="#d5f2db"/><circle cx="126" cy="88" r="8" fill="#35b25a"/><text x="126" y="116">Weather</text><rect x="154" y="70" width="36" height="36" rx="9" fill="#fbdde9"/><path d="M167 80l13 8-13 8z" fill="#d94a82"/><text x="172" y="116">Videos</text></g>
+              <!-- This page -->
+              <g id="phone-site">
+                <rect width="205" height="440" fill="url(#sky)"/><rect width="205" height="62"/>
+                <use href="#mark" transform="translate(14 36) scale(.56)"/><text x="37" y="50" font-size="13" font-weight="700" fill="#f4f4f5">qrft</text>
+                <g font-size="23" font-weight="800" letter-spacing="-1.1" fill="#111"><text x="14" y="94">Send files from</text><text x="14" y="117">screen to camera</text></g>
+                <g font-size="9.5" fill="#111"><text x="14" y="138"><tspan font-weight="700">qrft</tspan> turns a file into an animated</text><text x="14" y="151">code. Point a phone at it, and the</text><text x="14" y="164">phone rebuilds the file.</text></g>
+                <rect id="phone-receive" x="13" y="178" width="98" height="32" rx="16" fill="#111"/><rect x="117" y="178" width="76" height="32" rx="16" fill="#fff"/>
+                <g font-size="11" font-weight="600" text-anchor="middle"><text x="62" y="198" fill="#fff">Receive a file</text><text x="155" y="198" fill="#111">Send a file</text></g>
+                <g font-size="9" fill="#111"><circle cx="20" cy="229" r="6.5"/><circle cx="20" cy="248" r="6.5"/><circle cx="20" cy="267" r="6.5"/><text x="33" y="232">Open qrft.me on both devices.</text><text x="33" y="251">On one, tap Send a file.</text><text x="33" y="270">On the other, tap Receive a file.</text><g fill="#fff" font-size="7.5" font-weight="600" text-anchor="middle"><text x="20" y="231.7">1</text><text x="20" y="250.7">2</text><text x="20" y="269.7">3</text></g></g>
+                <rect x="22" y="290" width="150" height="98" rx="6" fill="#17171a"/><rect x="26" y="294" width="142" height="90" rx="2" fill="#fff"/><image class="site-grid" x="30" y="298" width="104" height="82" preserveAspectRatio="none"/><path d="M12 388h170v3q0 3-6 3H18q-6 0-6-3z" fill="url(#metal)"/>
+              </g>
+              <!-- The camera, before the phone is turned -->
+              <g id="phone-camera">
+                <rect width="205" height="440"/><rect y="62" width="205" height="270" fill="#a99888"/><path d="M0 250h205v82H0z" fill="#7a5a44"/>
+                <path d="M0 262h205" stroke="#654836" stroke-width="3"/><rect x="14" y="128" width="177" height="122" rx="6" fill="#111"/><rect x="18" y="132" width="169" height="113" rx="2" fill="#fff"/>
+                <g id="scene-far" transform="translate(21 142) scale(1.12 1.28)"></g><path d="M153 142h28M153 150h20" stroke="#333" stroke-width="3"/><path d="M153 160h27v27h-27z" fill="#222"/>
+                <path d="M4 250h197v4q0 4-7 4H11q-7 0-7-4z" fill="#b9bcc5"/>
+                <rect x="32" y="284" width="141" height="24" rx="12" opacity=".75"/><text x="102.5" y="299.5" font-size="9.5" font-weight="600" text-anchor="middle" fill="#fff">Turn your phone sideways</text>
+                <rect x="14" y="348" width="177" height="5" rx="2.5" fill="#3a3a40"/><text x="14" y="369" font-size="9" fill="#fff">Looking for the grid…</text>
+              </g>
+              <!-- The address, and the keyboard under it -->
+              <g id="phone-bar">
+                <g fill="#fff" stroke="#d9d9df" stroke-width=".7"><circle cx="24" cy="411" r="13"/><rect x="42" y="398" width="121" height="26" rx="13"/><circle cx="181" cy="411" r="13"/></g>
+                <path d="M26 406.5l-4.5 4.5 4.5 4.5" fill="none" stroke="#333" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><g fill="#333"><circle cx="176.5" cy="411" r="1.3"/><circle cx="181" cy="411" r="1.3"/><circle cx="185.5" cy="411" r="1.3"/></g>
+                <g font-size="9.5"><text id="phone-placeholder" x="54" y="414.5" fill="#8e8e97">Search or enter website</text><text id="phone-typed" x="54" y="414.5" fill="#18181b"><tspan id="phone-text"></tspan><tspan class="caret" fill="#3b82f6">|</tspan></text><text id="phone-address" x="102.5" y="414.5" text-anchor="middle" fill="#18181b">qrft.me</text></g>
+                <rect id="phone-loading" x="54" y="421.5" width="97" height="1.5" rx=".7" fill="#3b82f6"/>
+              </g>
+              <g id="keyboard">
+                <rect y="268" width="205" height="180" rx="16" fill="#d4d6dc"/><g id="keys" font-size="12.5" text-anchor="middle"></g>
+                <g id="key-pop"><path d="M-12-32q0-6 6-6H6q6 0 6 6v16q0 5-3.5 8V12h-17V-8q-3.5-3-3.5-8z" fill="#fff" stroke="#aeb1ba" stroke-width=".6"/><text id="key-letter" y="-16" font-size="18" text-anchor="middle" fill="#111"></text></g>
+              </g>
+              <!-- Asking for the camera -->
+              <g id="ask">
+                <rect width="205" height="440" opacity=".28"/><rect x="22" y="160" width="161" height="96" rx="20" fill="#f7f7fa"/>
+                <g font-weight="600" fill="#111"><g font-size="10.5"><text x="36" y="183">“qrft.me” Would Like to</text><text x="36" y="197">Access the Camera</text></g></g>
+                <rect x="32" y="214" width="67" height="30" rx="15" fill="#e3e3e9"/><rect id="ask-allow" x="106" y="214" width="67" height="30" rx="15" fill="#e3e3e9"/><g font-size="10.5" font-weight="600" text-anchor="middle" fill="#111"><text x="65.5" y="232.5">Cancel</text><text x="139.5" y="232.5">Allow</text></g>
+              </g>
+            </g>
+            <g id="phone-status"><text x="33" y="20" font-size="10" font-weight="600" text-anchor="middle">9:41</text>
+              <path d="M150 20v-2.5M153 20v-4M156 20v-5.5M159 20v-7" stroke="currentColor" stroke-width="2"/><path d="M165.5 15.5q4.5-4 9 0M167.7 17.9q2.3-2 4.6 0" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="170" cy="19.7" r=".9"/>
+              <rect x="178" y="12.5" width="15" height="8" rx="2.5" fill="none" stroke="currentColor" opacity=".5"/><rect x="179.5" y="14" width="10" height="5" rx="1.3"/></g>
+            <rect id="home-line" x="68" y="432.5" width="69" height="2.8" rx="1.4"/>
+            <circle id="touch" r="11" fill="#8a8a94" fill-opacity=".5" stroke="#fff" stroke-opacity=".8"/>
+          </g>
+          <g id="sideways">
+          <rect x="10" y="10" width="440" height="205"/>
           <g class="before">
-            <g id="scene-view" transform="translate(121 20) scale(1.41)"></g>
-            <path d="M108 40V14h26M288 14h26v26M314 150v26h-26M134 176h-26v-26" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-            <rect x="116" y="188" width="190" height="8" rx="4" fill="#444"/>
-            <rect id="scene-bar" x="116" y="188" width="190" height="8" rx="4" fill="#5fd38d"/>
+            <g id="scene-view" transform="translate(96 23) scale(1.95)"></g>
+            <path d="M84 40V14h26M304 14h26v26M330 150v26h-26M110 176h-26v-26" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+            <rect x="92" y="188" width="230" height="8" rx="4" fill="#444"/>
+            <rect id="scene-bar" x="92" y="188" width="230" height="8" rx="4" fill="#5fd38d"/>
           </g>
           <g class="after">
             <rect x="10" y="10" width="440" height="205" fill="#fff"/>
@@ -358,11 +616,16 @@ zxing-cpp (Apache License 2.0, https://github.com/zxing-cpp/zxing-cpp).
             <rect x="122" y="138" width="116" height="40" rx="20" fill="#111"/>
             <text x="180" y="164" font-size="17" font-weight="600" text-anchor="middle" fill="#fff">Save file</text>
           </g>
+          </g>
+          <rect x="18" y="82" width="17" height="61" rx="8.5"/>
         </g>
+        </g>
+        <g class="hand">
         <!-- The thumb, in front -->
         <path d="M524 150C534 220 540 300 500 340C450 340 424 290 410 236C400 204 384 182 372 160C360 136 384 116 404 133C430 154 446 176 462 190C470 196 476 180 480 150z" fill="#cf8f66"/>
         <path d="M462 190C474 200 482 214 484 232" fill="none" stroke="#9a5d3b" stroke-width="3" stroke-linecap="round" opacity=".6"/>
         <path d="M376 146C378 134 390 131 399 139C405 145 409 149 412 153C404 163 392 167 383 162C378 157 375 152 376 146z" fill="#f0c3a5"/>
+        </g>
       </g>
     </svg>
   </div></section>
